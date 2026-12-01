@@ -1,0 +1,50 @@
+@import 'tailwindcss';
+
+/* Tokens de "01 Fundamentos" (Figma). */
+@theme {
+  --color-noche: #060707;
+  --color-arena: #f0ead8;
+  --color-caqui: #ccba95;
+  --color-yute: #a68959;
+  --color-cactus: #325039;
+  --color-madera: #4b1f1b;
+  --color-sol: #f1ba28;
+  --color-cielo: #b3d0dd;
+
+  --font-titular: var(--fuente-afacad), 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: var(--fuente-dm-mono), ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font-script: var(--fuente-mr-dafoe), cursive;
+
+  --radius-pe: 4px;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { background: var(--color-arena); color: var(--color-noche); font-family: var(--font-mono); -webkit-font-smoothing: antialiased; }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  ::selection { background: var(--color-sol); color: var(--color-noche); }
+}
+
+@layer components {
+  /* PE/Etiqueta · DM Mono 12, mayúsculas, tracking 14% */
+  .etiqueta { font-family: var(--font-mono); font-weight: 500; font-size: 12px; line-height: 1.4; letter-spacing: 0.14em; text-transform: uppercase; }
+  /* PE/Titular XL (móvil: L) */
+  .titular-xl { font-family: var(--font-titular); font-weight: 400; font-size: 72px; line-height: 1; letter-spacing: -0.01em; }
+  @media (min-width: 1024px) { .titular-xl { font-size: 128px; line-height: 0.92; letter-spacing: -0.02em; } }
+  /* PE/Titular L (móvil: M) */
+  .titular-l { font-family: var(--font-titular); font-weight: 400; font-size: 44px; line-height: 1.08; letter-spacing: -0.01em; }
+  @media (min-width: 1024px) { .titular-l { font-size: 72px; line-height: 1; } }
+  .titular-m { font-family: var(--font-titular); font-weight: 400; font-size: 44px; line-height: 1.08; letter-spacing: -0.01em; }
+  .titular-s { font-family: var(--font-titular); font-weight: 500; font-size: 28px; line-height: 1.18; }
+  /* PE/Mono Lead (escritorio) · PE/Mono Cuerpo (móvil) */
+  .mono-lead { font-family: var(--font-mono); font-weight: 400; font-size: 15px; line-height: 1.6; }
+  @media (min-width: 1024px) { .mono-lead { font-weight: 300; font-size: 20px; line-height: 1.5; } }
+  .mono-cuerpo { font-family: var(--font-mono); font-weight: 400; font-size: 15px; line-height: 1.6; }
+  .mono-nota { font-family: var(--font-mono); font-weight: 400; font-size: 12px; line-height: 1.5; }
+  /* PE/Script L · solo "Doña Concha" */
+  .script-l { font-family: var(--font-script); font-weight: 400; font-size: 88px; line-height: 1; }
+
+  .contenedor { width: 100%; max-width: 1440px; margin-inline: auto; padding-inline: 20px; }
+  @media (min-width: 1024px) { .contenedor { padding-inline: 72px; } }
+}
