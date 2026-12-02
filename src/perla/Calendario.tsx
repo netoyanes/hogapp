@@ -1,8 +1,7 @@
-'use client'
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { diaSemana, fechaLarga, nochesEntre, nombreMes, sumarDias, sumarMeses, type ISO } from '@/lib/fechas'
-import { cx } from '@/lib/estilos'
+import { diaSemana, fechaLarga, nochesEntre, nombreMes, sumarDias, sumarMeses, type ISO } from '../../supabase/functions/perla-reservas/fechas'
+import { cx } from './estilos'
 
 type Props = {
   hoy: ISO

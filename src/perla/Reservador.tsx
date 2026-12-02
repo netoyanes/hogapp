@@ -1,9 +1,9 @@
-'use client'
 
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { fechaCorta, MENSAJES_ERROR, noches as contarNoches, sumarMeses, validarRango, type ISO } from '@/lib/fechas'
-import { claseBoton, cx } from '@/lib/estilos'
+import { useEffect, useId, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react'
+import { fechaCorta, MENSAJES_ERROR, noches as contarNoches, sumarMeses, validarRango, type ISO } from '../../supabase/functions/perla-reservas/fechas'
+import { claseBoton, cx } from './estilos'
 import { Calendario } from './Calendario'
+import { llamar } from './api'
 
 export type HabitacionCliente = {
   id: string
@@ -30,8 +30,8 @@ type Disponibilidad = { hoy: ISO; ocupadas: Record<string, ISO[]>; error?: strin
 let pendiente: Promise<Disponibilidad> | null = null
 function cargarDisponibilidad(forzar = false): Promise<Disponibilidad> {
   if (!pendiente || forzar) {
-    pendiente = fetch('/api/disponibilidad', { cache: 'no-store' })
-      .then((r) => r.json() as Promise<Disponibilidad>)
+    pendiente = llamar<Disponibilidad>('disponibilidad')
+      .then(({ ok, datos }) => (ok ? datos : { hoy: '', ocupadas: {}, error: 'sin_conexion' }))
       .catch(() => {
         pendiente = null
         return { hoy: '', ocupadas: {}, error: 'sin_conexion' }
@@ -92,10 +92,7 @@ export function Reservador({
     const f = new FormData(e.currentTarget)
     setEnviando(true)
     try {
-      const r = await fetch('/api/reservar', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const r = await llamar<{ url?: string; mensaje?: string; error?: string }>('reservar', {
           habitacion: habitacion.id,
           entrada,
           salida,
@@ -103,9 +100,8 @@ export function Reservador({
           nombre: f.get('nombre'),
           correo: f.get('correo'),
           telefono: f.get('telefono'),
-        }),
       })
-      const datos = (await r.json().catch(() => ({}))) as { url?: string; mensaje?: string; error?: string }
+      const datos = r.datos
       if (r.ok && datos.url) {
         window.location.assign(datos.url)
         return
@@ -267,7 +263,7 @@ function Campo({
   label,
   className,
   ...p
-}: { label: string; className?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+}: { label: string; className?: string } & InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className={cx('flex flex-col gap-1.5', className)}>
       <span className="etiqueta">{label}</span>

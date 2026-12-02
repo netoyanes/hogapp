@@ -1,10 +1,7 @@
-import { existsSync } from 'node:fs'
-import { join } from 'node:path'
-import Image from 'next/image'
 import type { ComponentProps, ReactNode } from 'react'
-import { esPendiente, type Dato, type Foto as FotoT } from '@/config/sitio'
+import { esPendiente, type Dato, type Foto as FotoT } from '../../supabase/functions/perla-reservas/sitio'
 
-import { claseBoton, cx, type Variante } from '@/lib/estilos'
+import { claseBoton, cx, type Variante } from './estilos'
 
 export function Boton({ variante = 'primario', className, ...p }: ComponentProps<'button'> & { variante?: Variante }) {
   return <button type="button" className={claseBoton(variante, className)} {...p} />
@@ -29,7 +26,7 @@ export function D({ v }: { v: Dato }) {
   return (
     <span
       className="rounded-[2px] outline-1 outline-offset-2 outline-current outline-dashed"
-      title="Dato pendiente de confirmar: edítalo en src/config/sitio.ts"
+      title="Dato pendiente de confirmar: edítalo en supabase/functions/perla-reservas/sitio.ts"
     >
       {v.pendiente}
       <span className="etiqueta ml-1.5 inline-block rounded-[2px] bg-sol px-1 align-middle text-[9px]! leading-[1.5]! text-noche">
@@ -39,35 +36,44 @@ export function D({ v }: { v: Dato }) {
   )
 }
 
-/* ── Foto: imagen optimizada o contenedor yute con etiqueta ──────────────── */
-// Si la ruta apunta a /public y el archivo aún no existe, se muestra el
-// contenedor yute: así puedes declarar la foto en la configuración antes de subirla.
-function existeFoto(src: string): boolean {
-  if (/^https?:\/\//.test(src)) return true
-  try {
-    return existsSync(join(process.cwd(), 'public', src))
-  } catch {
-    return false
-  }
+/* ── Foto: imagen de src/perla/fotos/ o contenedor yute con etiqueta ───── */
+// Vite empaqueta las fotos que existan en src/perla/fotos/ (jpg, jpeg, png,
+// webp). Si el archivo aún no está, se ve el contenedor yute: así puedes
+// declarar la foto en sitio.ts antes de subirla.
+const FOTOS = import.meta.glob<string>('./fotos/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+})
+const urlFoto = (nombre?: string): string | undefined => {
+  if (!nombre) return undefined
+  const k = Object.keys(FOTOS).find((ruta) => ruta.replace(/^\.\/fotos\//, '').replace(/\.[^.]+$/, '') === nombre)
+  return k ? FOTOS[k] : undefined
 }
 
 export function Foto({
   foto,
   className,
-  sizes = '(min-width: 1024px) 50vw, 100vw',
   prioridad = false,
   fondo = 'bg-yute',
 }: {
   foto: FotoT
   className?: string
-  sizes?: string
   prioridad?: boolean
   fondo?: string
 }) {
-  if (foto.src && existeFoto(foto.src)) {
+  const url = urlFoto(foto.src)
+  if (url) {
     return (
-      <div className={cx('relative overflow-hidden', className)}>
-        <Image src={foto.src} alt={foto.alt} fill sizes={sizes} priority={prioridad} className="object-cover" />
+      <div className={cx('relative overflow-hidden', fondo, className)}>
+        <img
+          src={url}
+          alt={foto.alt}
+          loading={prioridad ? 'eager' : 'lazy'}
+          fetchPriority={prioridad ? 'high' : 'auto'}
+          decoding="async"
+          className="absolute inset-0 size-full object-cover"
+        />
       </div>
     )
   }
@@ -107,4 +113,3 @@ export function Encabezado({
   )
 }
 
-export { claseBoton, cx }
