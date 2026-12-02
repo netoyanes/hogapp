@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Landing pública de Perla Escondida (/perla). vercel.json reescribe
+         /perla y /perla/reserva/* aquí. Título, descripción, Open Graph y el
+         JSON-LD de Hotel se generan en el build desde
+         supabase/functions/perla-reservas/sitio.ts (plugin en vite.config.ts),
+         porque los robots de WhatsApp/Facebook/Google no ejecutan JS. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#CCBA95" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" type="image/svg+xml" href="/perla-marca/personaje.svg" />
+    <!--perla-seo-->
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/perla/main.tsx"></script>
+  </body>
+</html>

@@ -1,8 +1,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Perla Escondida · archivo ÚNICO de configuración
 //
-// Aquí viven habitaciones, precios, textos y datos de contacto. Edita este
-// archivo y vuelve a desplegar; no hace falta tocar componentes.
+// Aquí viven habitaciones, precios, textos y datos de contacto. Lo usan el
+// landing (/perla en HOG APP) y la edge function perla-reservas, que cobra
+// con estas tarifas. Edita este archivo y:
+//   · el landing se actualiza solo al hacer merge a main (Vercel);
+//   · si cambiaste PRECIOS o habitaciones, vuelve a desplegar la función:
+//       npx supabase functions deploy perla-reservas --no-verify-jwt
 //
 // PENDIENTES: todo valor envuelto en `pendiente('…')` se muestra en el sitio
 // con un marcador visible "Pendiente". Cuando tengas el dato real, cámbialo
@@ -23,8 +27,8 @@ export const esPendiente = (d: Dato): d is Pendiente => typeof d !== 'string'
 export const texto = (d: Dato): string => (typeof d === 'string' ? d : d.pendiente)
 
 export type Foto = {
-  /** Ruta en /public o URL. Si el archivo no existe todavía, se ve el
-   *  contenedor yute con la etiqueta. Fotos en perla/public/fotos/. */
+  /** Nombre del archivo (sin extensión) en src/perla/fotos/ — .jpg, .jpeg,
+   *  .png o .webp. Si todavía no existe, se ve el contenedor yute. */
   src?: string
   /** Texto alternativo (obligatorio cuando haya foto). */
   alt: string
@@ -51,7 +55,8 @@ export type Habitacion = {
 export const sitio = {
   nombre: 'Perla Escondida',
   lema: 'Bed, breakfast y mucho más',
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000',
+  /** Dirección pública del landing (SEO y enlaces). */
+  url: 'https://hogapp-smoky.vercel.app/perla',
   idioma: 'es-MX',
   moneda: 'MXN',
   zonaHoraria: 'America/Mazatlan',
@@ -120,7 +125,7 @@ export const sitio = {
       tarifaMXN: 1600,
       maxHuespedes: 2,
       foto: {
-        src: '/fotos/habitacion-privada.jpg',
+        src: 'habitacion-privada',
         alt: 'Recámara con cama matrimonial, cabecera de lino, lámparas de palma y escritorio',
         etiqueta: 'Foto · habitación con baño privado',
       },
@@ -133,7 +138,7 @@ export const sitio = {
       extras: pendiente('Aire acondicionado · Wifi'),
       tarifaMXN: 1400,
       maxHuespedes: 4,
-      foto: { src: '/fotos/habitacion-doble.jpg', alt: 'Habitación doble con dos camas matrimoniales', etiqueta: 'Foto · habitación doble' },
+      foto: { src: 'habitacion-doble', alt: 'Habitación doble con dos camas matrimoniales', etiqueta: 'Foto · habitación doble' },
     },
   ] satisfies Habitacion[] as Habitacion[],
 
@@ -154,7 +159,7 @@ export const sitio = {
       botonPrimario: 'Reservar',
       botonSecundario: 'Ver habitaciones',
       foto: {
-        src: '/fotos/casa.jpg',
+        src: 'casa',
         alt: 'Toallas enrolladas junto al patio y la sala con lámpara de palma de Perla Escondida',
         etiqueta: 'Foto · fachada o cuarto principal',
       } as Foto,
@@ -184,7 +189,7 @@ export const sitio = {
         subtitulo: 'Cocina económica tradicional sinaloense',
         texto: 'Desayunos y comidas del día, como en casa. El menú cambia diario.',
         horario: pendiente('Lunes a sábado · 8:00 a 17:00') as Dato,
-        foto: { src: '/fotos/comedor.jpg', alt: 'Mesa larga con sillas tejidas frente a la barra de la planta baja', etiqueta: 'Foto · plato del día' } as Foto,
+        foto: { src: 'comedor', alt: 'Mesa larga con sillas tejidas frente a la barra de la planta baja', etiqueta: 'Foto · plato del día' } as Foto,
       },
       wellness: {
         etiqueta: 'Planta baja',
@@ -192,7 +197,7 @@ export const sitio = {
         subtitulo: 'Licuados y superfoods',
         texto: 'Licuados, jugos y bowls para empezar el día o bajar el calor.',
         horario: pendiente('Todos los días · 8:00 a 14:00') as Dato,
-        foto: { src: '/fotos/wellness.jpg', alt: 'Licuado servido en la barra wellness', etiqueta: 'Foto · licuado en barra' } as Foto,
+        foto: { src: 'wellness', alt: 'Licuado servido en la barra wellness', etiqueta: 'Foto · licuado en barra' } as Foto,
       },
     },
     ubicacion: { etiqueta: 'Cómo llegar', boton: 'Abrir en Maps' },

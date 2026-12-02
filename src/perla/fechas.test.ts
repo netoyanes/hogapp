@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { esISO, fechaCorta, hoyEn, noches, nochesEntre, sumarDias, validarRango } from './fechas'
+import { esISO, fechaCorta, hoyEn, noches, nochesEntre, sumarDias, validarRango } from '../../supabase/functions/perla-reservas/fechas'
 
 const reglas = { hoy: '2026-12-01', nochesMinimas: 1, nochesMaximas: 30, mesesAdelante: 12 }
 

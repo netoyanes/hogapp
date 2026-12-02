@@ -1,7 +1,8 @@
-import Image from 'next/image'
-import { enlaceMaps, enlaceWhatsApp, sitio, texto, formatoMXN } from '@/config/sitio'
+
+import { enlaceMaps, enlaceWhatsApp, sitio, texto, formatoMXN } from '../../supabase/functions/perla-reservas/sitio'
 import { Reservador, type ReglasCliente } from './Reservador'
-import { BotonEnlace, D, Encabezado, Foto, Sello, cx } from './ui'
+import { BotonEnlace, D, Encabezado, Foto, Sello } from './ui'
+import { cx } from './estilos'
 
 const t = sitio.textos
 
@@ -24,7 +25,7 @@ export function Navegacion() {
       </a>
       <nav aria-label="Principal" className="contenedor flex items-center justify-between py-[14px] lg:py-[22px]">
         <a href="#inicio" className="shrink-0" aria-label={`${sitio.nombre}, inicio`}>
-          <Image src="/marca/logo-horizontal.svg" alt="" width={210} height={23.53} priority className="h-[16.8px] w-[150px] lg:h-[23.53px] lg:w-[210px]" />
+          <img src="/perla-marca/logo-horizontal.svg" alt="" width={210} height={23.53} className="h-[16.8px] w-[150px] lg:h-[23.53px] lg:w-[210px]" />
         </a>
         <ul className="etiqueta hidden gap-9 lg:flex">
           {t.nav.enlaces.map((l) => (
@@ -259,7 +260,7 @@ export function Reservar() {
     <section id="reservar" aria-labelledby="reservar-titulo" className="bg-noche text-arena">
       <div className="contenedor flex flex-col gap-7 py-14 lg:gap-12 lg:py-28">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:gap-16">
-          <Image src="/marca/personaje.svg" alt="" width={220} height={231} className="h-[126px] w-[120px] lg:h-[231px] lg:w-[220px]" />
+          <img src="/perla-marca/personaje.svg" alt="" width={220} height={231} className="h-[126px] w-[120px] lg:h-[231px] lg:w-[220px]" />
           <div className="flex flex-col gap-4 lg:gap-6">
             <p className="etiqueta">{t.reservar.etiqueta}</p>
             <h2 id="reservar-titulo" className="titular-l">
@@ -299,7 +300,7 @@ export function Pie() {
   const c = sitio.contacto
   return (
     <footer className="contenedor flex flex-col items-center gap-6 py-10 text-center lg:py-16">
-      <Image src="/marca/logo-centrado.svg" alt={sitio.nombre} width={190} height={73.56} className="h-[58px] w-[150px] lg:h-[73.56px] lg:w-[190px]" />
+      <img src="/perla-marca/logo-centrado.svg" alt={sitio.nombre} width={190} height={73.56} className="h-[58px] w-[150px] lg:h-[73.56px] lg:w-[190px]" />
       <p className="etiqueta">{sitio.lema}</p>
       <div className="mono-nota">
         <p>

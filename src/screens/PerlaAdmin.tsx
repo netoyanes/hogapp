@@ -30,7 +30,7 @@ const HABITACIONES: { id: Reserva['habitacion']; nombre: string }[] = [
   { id: 'doble', nombre: 'Doble' },
 ]
 const nombreHab = (id: string) => HABITACIONES.find(h => h.id === id)?.nombre ?? id
-const LANDING = (import.meta.env.VITE_PERLA_URL as string | undefined) ?? ''
+const LANDING = (import.meta.env.VITE_PERLA_URL as string | undefined) || '/perla'
 
 const pesos = (centavos: number) => '$' + Math.round(centavos / 100).toLocaleString('es-MX')
 const hoyMzt = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mazatlan' }).format(new Date())

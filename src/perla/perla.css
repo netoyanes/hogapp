@@ -1,4 +1,11 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source(none);
+@source './';
+@import '@fontsource/afacad/400.css';
+@import '@fontsource/afacad/500.css';
+@import '@fontsource/dm-mono/300.css';
+@import '@fontsource/dm-mono/400.css';
+@import '@fontsource/dm-mono/500.css';
+@import '@fontsource/mr-dafoe/400.css';
 
 /* Tokens de "01 Fundamentos" (Figma). */
 @theme {
@@ -11,9 +18,9 @@
   --color-sol: #f1ba28;
   --color-cielo: #b3d0dd;
 
-  --font-titular: var(--fuente-afacad), 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: var(--fuente-dm-mono), ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  --font-script: var(--fuente-mr-dafoe), cursive;
+  --font-titular: 'Afacad', 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font-script: 'Mr Dafoe', cursive;
 
   --radius-pe: 4px;
 }
@@ -21,7 +28,7 @@
 @layer base {
   html { scroll-behavior: smooth; scroll-padding-top: 88px; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-  body { background: var(--color-arena); color: var(--color-noche); font-family: var(--font-mono); -webkit-font-smoothing: antialiased; }
+  body { margin: 0; background: var(--color-arena); color: var(--color-noche); font-family: var(--font-mono); -webkit-font-smoothing: antialiased; }
   :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
   ::selection { background: var(--color-sol); color: var(--color-noche); }
 }
