@@ -2,21 +2,23 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <!-- Carta pública de «ostiones & martinis» de Bruma Records (warm-up de
-       Oleada Festival, con chef Gera). Página estática, sin login: vercel.json
-       reescribe /ostiones aquí y el QR de la barra apunta a esa ruta.
+  <!-- Carta pública de «martini & oysters», los martes de Bruma Records.
+       Cambia cada semana con el chef invitado: esta es la del martes 1 de
+       diciembre, con el chef Michel Rodríguez (Toba y Zen by Zasshi).
+       Página estática, sin login: vercel.json reescribe /ostiones aquí y el
+       QR de la barra apunta a esa ruta.
        Español por default; el botón EN/ES (o ?lang=en) cambia a inglés.
        Los textos en inglés viven en los atributos data-en de cada elemento. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#f3f0e9" />
-  <title>ostiones &amp; martinis · bruma records</title>
-  <meta name="description" content="noche de ostiones con chef gera en bruma records: cuatro preparaciones, dos frías y dos calientes, con martinis y vino. warm-up de oleada festival." />
+  <title>martini &amp; oysters · bruma records</title>
+  <meta name="description" content="martini &amp; oysters, cada martes en bruma records. martes 1 de diciembre con el chef michel rodríguez, de toba y zen by zasshi: cuatro ostiones, dos frescos y dos calientes." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="bruma records" />
   <meta property="og:locale" content="es_MX" />
   <meta property="og:locale:alternate" content="en_US" />
-  <meta property="og:title" content="ostiones &amp; martinis · bruma records" />
-  <meta property="og:description" content="cuatro maneras de recorrer el ostión con chef gera, dos frías y dos calientes. martinis, muchos martinis, y vino." />
+  <meta property="og:title" content="martini &amp; oysters · bruma records" />
+  <meta property="og:description" content="cada martes en bruma. hoy con el chef michel rodríguez, de toba y zen by zasshi: el vuelo de los cuatro ostiones, $240." />
   <meta property="og:url" content="https://hogapp-smoky.vercel.app/ostiones" />
   <meta property="og:image" content="https://hogapp-smoky.vercel.app/menu/bruma/og.jpg" />
   <meta property="og:image:width" content="1200" />
@@ -76,7 +78,9 @@
     .fecha { margin-top: 22px; }
 
     /* Encabezado */
-    .cabeza { display: grid; grid-template-columns: 1fr 104px; gap: 16px; align-items: end; margin-top: 14px; }
+    .cabeza { margin-top: 14px; }
+    .con { margin-top: 12px; font-size: clamp(19px, 5.6vw, 26px); font-weight: 500; letter-spacing: -.02em; color: var(--barro); }
+    .invitado { display: block; margin-top: 14px; width: min(100%, 260px); height: auto; }
     h1 {
       font-size: clamp(44px, 14.2vw, 92px);
       font-weight: 800; line-height: .9; letter-spacing: -.055em;
@@ -84,27 +88,22 @@
     }
     h1 em { font-style: normal; color: var(--barro); display: block; }
     .chef { text-align: left; }
-    .chef img { width: 100%; height: auto; aspect-ratio: 636 / 777; object-fit: cover; border-radius: 10px; display: block; background: var(--barro); }
+    .chef { margin: 22px 0 0; }
+    .chef img { width: 100%; height: auto; aspect-ratio: 940 / 366; object-fit: cover; border-radius: 12px; display: block; background: var(--barro); }
     .chef figcaption { margin-top: 8px; font-size: 10px; }
     .intro { margin-top: 22px; font-size: 16px; line-height: 1.5; color: var(--gris); max-width: 46ch; }
     .nota { margin-top: 22px; line-height: 1.7; }
 
     /* Lista */
-    .lista { list-style: none; padding: 0; margin-top: 16px; border-top: 1px solid var(--linea); }
+    .grupo { margin-top: 30px; }
+    .lista { list-style: none; padding: 0; margin-top: 10px; border-top: 1px solid var(--linea); }
     .lista li {
-      display: grid; grid-template-columns: 26px 1fr auto; column-gap: 8px; align-items: baseline;
+      display: grid; grid-template-columns: 26px 1fr; column-gap: 8px; align-items: baseline;
       padding: 18px 0 20px; border-bottom: 1px solid var(--linea);
     }
     .lista .n { font-family: var(--mono); font-size: 11px; color: var(--barro); letter-spacing: .08em; }
     .lista h2 { font-size: clamp(22px, 6.6vw, 30px); font-weight: 800; letter-spacing: -.045em; line-height: 1.05; }
-    .lista .precio { font-size: clamp(22px, 6.6vw, 30px); font-weight: 800; letter-spacing: -.04em; color: var(--barro); padding-left: 12px; }
     .lista p { grid-column: 2 / -1; margin-top: 7px; font-size: 15px; line-height: 1.4; color: var(--gris); }
-    .temp {
-      display: inline-block; font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
-      border: 1px solid currentColor; border-radius: 999px; padding: 2px 8px; margin-right: 8px; vertical-align: 1px;
-      color: var(--barro);
-    }
-    .temp.caliente { color: #9d4b21; }
 
     .vuelo {
       margin-top: 18px; background: var(--lima); border-radius: 10px;
@@ -118,39 +117,13 @@
     .martinis { margin-top: 34px; }
     .martinis h3 { font-size: clamp(22px, 6.4vw, 28px); font-weight: 800; letter-spacing: -.045em; line-height: 1.1; }
     .martinis p { margin-top: 10px; line-height: 1.7; }
-
-    /* Oleada Festival — a dónde lleva esta noche */
-    .oleada { margin-top: 34px; background: #161616; color: var(--papel); border-radius: 14px; padding: 26px 20px 24px; }
-    .oleada .mono { color: #c5e0da; }
-    .oleada-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-    .oleada-top img { width: 150px; height: auto; filter: invert(1); }
-    .dia { text-align: right; font-weight: 800; letter-spacing: -.04em; line-height: .9; flex: none; }
-    .dia span { display: block; font-size: 18px; color: #c5e0da; }
-    .dia b { display: block; font-size: 56px; color: #f08a2c; }
-    .oleada h3 { margin-top: 20px; font-size: clamp(30px, 9.4vw, 52px); font-weight: 800; letter-spacing: -.05em; line-height: .95; color: #f0465a; text-wrap: balance; }
-    .oleada .lugar { margin-top: 14px; line-height: 1.7; }
-    .incluye { list-style: none; padding: 0; margin-top: 18px; border-top: 1px solid #34342f; }
-    .incluye li { display: grid; grid-template-columns: 26px 1fr; column-gap: 8px; align-items: baseline; padding: 13px 0 14px; border-bottom: 1px solid #34342f; }
-    .incluye .n { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: #f0465a; }
-    .incluye b { font-size: 19px; font-weight: 800; letter-spacing: -.04em; }
-    .incluye p { grid-column: 2; margin-top: 3px; font-size: 14px; line-height: 1.4; color: #b9b6ad; }
-    .precios { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
-    .precios > span { border: 1.5px solid var(--papel); border-radius: 999px; padding: 9px 16px; font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
-    .precios > span:first-child { background: #c5e0da; border-color: #c5e0da; color: var(--tinta); }
-    .boletos {
-      display: block; margin-top: 18px; background: var(--papel); color: #d92f47; text-decoration: none; text-align: center;
-      border-radius: 999px; padding: 16px 18px; font-size: 17px; font-weight: 800; letter-spacing: -.03em;
-    }
-    .boletos:focus-visible { outline: 3px solid #c5e0da; outline-offset: 3px; }
+    .martinis a { color: inherit; }
 
     footer { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--linea); }
-    .logos { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; margin-top: 10px; }
-    .logos img { height: 40px; width: auto; }
     .pie { margin-top: 18px; font-size: 10px; color: var(--gris); }
 
     @media (min-width: 560px) {
       .hoja { padding-left: 40px; padding-right: 40px; padding-top: 40px; }
-      .cabeza { grid-template-columns: 1fr 190px; gap: 28px; }
       .barra img { height: 60px; }
       .chef figcaption { font-size: 11px; }
     }
@@ -165,90 +138,64 @@
       </button>
     </div>
 
-    <p class="mono fecha" data-en="oysters night · with chef gera · 7 pm">noche de ostiones · con chef gera · 7 pm</p>
+    <p class="mono fecha" data-en="tuesday dec 01 · today's menu">martes 01 dic · menú de hoy</p>
 
     <header class="cabeza">
-      <h1><span data-en="oysters">ostiones</span> <em>&amp; martinis.</em></h1>
-      <figure class="chef">
-        <img src="/menu/bruma/chef-gera.webp" width="636" height="777" alt="Chef Gera con un plato de ostiones" data-en-alt="Chef Gera holding a plate of oysters" />
-        <figcaption class="mono">chef gera</figcaption>
-      </figure>
+      <h1>martini <em>&amp; oysters</em></h1>
+      <p class="con" data-en="with chef michel rodríguez">con el chef michel rodríguez</p>
+      <img class="invitado" src="/menu/bruma/toba-zen.webp" width="533" height="97" alt="Toba by Zasshi y Zen by Zasshi" />
     </header>
 
-    <p class="intro" data-en="the oyster is the sea in its most honest form: cold, briny and full of character. four ways to explore it, two cold and two hot, with martinis, lots of martinis, and wine to go with it.">el ostión es el mar en su forma más honesta: frío, salino y lleno de carácter. cuatro maneras de recorrerlo, dos frías y dos calientes, con martinis, muchos martinis, y vino para acompañar.</p>
+    <figure class="chef">
+      <img src="/menu/bruma/chef-michel.webp" width="940" height="366" alt="El chef Michel Rodríguez frente a la barra" data-en-alt="Chef Michel Rodríguez in front of the bar" />
+    </figure>
 
-    <p class="mono nota" data-en="prices per piece · chef gera · oleada festival warm-up">precios por pieza · chef gera · warm-up oleada festival</p>
+    <p class="intro" data-en="every tuesday at bruma: fresh oysters, harvested that day, farmed in altata, sinaloa. martinis, vinyl and a different guest chef every week.">todos los martes en bruma: ostiones frescos, del día, de granja en altata, sinaloa. martinis, vinilos y un chef invitado distinto cada semana.</p>
 
+    <p class="mono grupo" data-en="fresh">frescos</p>
     <ol class="lista">
       <li>
         <span class="n">01</span>
-        <h2 data-en="passion fruit &amp; habanero">maracuyá &amp; habanero</h2>
-        <span class="precio">$65</span>
-        <p><span class="temp" data-en="cold">frío</span><span data-en="passion fruit and fermented habanero.">maracuyá y habanero fermentado.</span></p>
+        <h2 data-en="tuna tartare">tartar de atún</h2>
+        <p data-en="oyster with tuna tartare">ostión con tartar de atún</p>
       </li>
       <li>
         <span class="n">02</span>
-        <h2>ponzu &amp; shiitake</h2>
-        <span class="precio">$70</span>
-        <p><span class="temp" data-en="cold">frío</span><span data-en="shiitake mushroom ponzu and seaweed caviar.">ponzu de hongo shiitake y caviar de alga.</span></p>
+        <h2 data-en="yuzu vinaigrette">vinagreta de yuzu</h2>
+        <p data-en="oyster with yuzu vinaigrette">ostión con vinagreta de yuzu</p>
       </li>
+    </ol>
+
+    <p class="mono grupo" data-en="hot">calientes</p>
+    <ol class="lista" start="3">
       <li>
         <span class="n">03</span>
-        <h2 data-en="ajillo &amp; chives">ajillo &amp; cebollín</h2>
-        <span class="precio">$60</span>
-        <p><span class="temp caliente" data-en="hot">caliente</span><span data-en="ajillo (garlic sauce) and chives.">ajillo y cebollín.</span></p>
+        <h2 data-en="aligot &amp; serrano ham">aligot y jamón serrano</h2>
+        <p data-en="oyster with aligot (cheesy mashed potato) and serrano ham">ostión con aligot y jamón serrano</p>
       </li>
       <li>
         <span class="n">04</span>
-        <h2>tempura</h2>
-        <span class="precio">$70</span>
-        <p><span class="temp caliente" data-en="hot">caliente</span><span data-en="tempura with costeño chile mayo.">tempura con mayonesa de chile costeño.</span></p>
+        <h2 data-en="spicy truffle mayo &amp; ikura">mayo spicy trufada e ikura</h2>
+        <p data-en="oyster with spicy truffle mayo and ikura (salmon roe)">ostión con mayo spicy trufada e ikura</p>
       </li>
     </ol>
 
     <div class="vuelo">
       <div>
-        <b data-en="flight of four">vuelo de los cuatro</b>
-        <small data-en="one of each">uno de cada uno</small>
+        <b data-en="all four oysters">los cuatro ostiones</b>
+        <small data-en="the flight">el vuelo</small>
       </div>
-      <b>$230</b>
+      <b>$240</b>
     </div>
-    <p class="mono moneda" data-en="prices in mexican pesos (mxn) · limited oysters">precios en pesos mexicanos (mxn) · ostiones limitados</p>
+    <p class="mono moneda" data-en="prices in mexican pesos · limited oysters, come early">precios en pesos · ostiones limitados, llega temprano</p>
 
     <section class="martinis">
-      <h3 data-en="martinis, lots of martinis. and wine.">martinis, muchos martinis. y vino.</h3>
-      <p class="mono" data-en="ask at the bar · martini tuesday, every tuesday at bruma records">pregunta en barra · martini tuesday, cada martes en bruma records</p>
-    </section>
-
-    <section class="oleada">
-      <div class="oleada-top">
-        <img src="/menu/bruma/oleada.webp" width="460" height="170" alt="Oleada Festival · conchas + vino + música" />
-        <p class="dia"><span data-en="sat">sáb</span><b>28</b><span>nov</span></p>
-      </div>
-      <p class="mono lugar" data-en="first the bar, then the beach · the festival">primero la barra, luego la playa · el festival</p>
-      <h3 data-en="shells, wine and music by the sea.">conchas, vino y música frente al mar.</h3>
-      <p class="mono lugar">shekinah beach club &amp; events · mazatlán</p>
-      <ol class="incluye">
-        <li><span class="n">01</span><b data-en="chefs from across the region">chefs de toda la región</b><p data-en="seafood cooking, from shell to plate.">cocina de mar, de la concha al plato.</p></li>
-        <li><span class="n">02</span><b data-en="open bar">barra libre</b><p data-en="wine, spirits and mixology.">vino, destilados y mixología.</p></li>
-        <li><span class="n">03</span><b data-en="tasting">degustación</b><p data-en="all stations included.">todas las estaciones incluidas.</p></li>
-        <li><span class="n">04</span><b data-en="live music">música en vivo</b><p data-en="tenampa brass band · sr. raya.">tenampa brass band · sr. raya.</p></li>
-        <li><span class="n">05</span><b data-en="sunset on the beach">atardecer en la playa</b><p data-en="one of the best in mazatlán.">de los mejores de mazatlán.</p></li>
-      </ol>
-      <div class="precios">
-        <span><span data-en="presale">preventa</span> $1,200</span>
-        <span><span data-en="at the door">taquilla</span> $1,500</span>
-      </div>
-      <a class="boletos" href="https://www.instagram.com/oleada.festival/" target="_blank" rel="noopener"><span data-en="tickets &amp; info:">boletos e info:</span> @oleada.festival</a>
+      <h3 data-en="martini &amp; oysters. every tuesday.">martini &amp; oysters. cada martes.</h3>
+      <p class="mono"><span data-en="book your table by dm">reserva tu mesa por dm</span> · <a href="https://www.instagram.com/bruma_recmzt/" target="_blank" rel="noopener">@bruma_recmzt</a></p>
     </section>
 
     <footer>
-      <p class="mono" data-en="a collaboration with">en colaboración con</p>
-      <div class="logos">
-        <img src="/menu/bruma/shekinah.webp" width="350" height="123" alt="Shekinah Beach Club &amp; Events" />
-        <img src="/menu/bruma/mazalife.webp" width="353" height="123" alt="Mazalife Tourism &amp; Entertainment" />
-      </div>
-      <p class="mono pie">bruma records · mazatlán</p>
+      <p class="mono pie" data-en="bruma records · historic center, mzt">bruma records · centro histórico, mzt</p>
     </footer>
   </main>
 
@@ -277,7 +224,7 @@
           if (s.getAttribute('data-l') === l) s.setAttribute('aria-current', 'true'); else s.removeAttribute('aria-current');
         });
         boton.setAttribute('aria-label', l === 'es' ? 'Switch to English' : 'Cambiar a español');
-        document.title = (l === 'es' ? 'ostiones' : 'oysters') + ' & martinis · bruma records';
+        
       }
 
       var actual = inicial();
