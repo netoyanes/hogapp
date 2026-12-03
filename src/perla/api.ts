@@ -1,5 +1,5 @@
 // Llamadas a la edge function perla-reservas (Supabase). Solo la URL pública y
-// la clave publicable: las claves de Stripe viven en los secrets de la función.
+// la clave publicable: las llaves de BanxPay viven en los secrets de la función.
 const URL_FN = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/perla-reservas`
 const CLAVE = import.meta.env.VITE_SUPABASE_ANON_KEY as string
 

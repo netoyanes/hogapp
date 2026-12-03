@@ -1,38 +1,43 @@
-// perla-reservas — reservas del hotel Perla Escondida con Stripe Checkout.
+// perla-reservas — reservas del hotel Perla Escondida con BanxPay (tarjeta, MXN).
 //
 // Una función, varias entradas (POST con { action }):
 //   · disponibilidad  noches ocupadas por habitación (sin datos personales)
 //   · reservar        valida, aparta las fechas en la base (perla_apartar) y
-//                     crea la sesión de Checkout. El total = noches × tarifa de
+//                     crea el cobro en BanxPay. El total = noches × tarifa de
 //                     sitio.ts, calculado AQUÍ; el navegador no manda montos.
-//   · sesion          la página de éxito lee la reserva. Si el webhook aún no
-//                     llega y Stripe ya marca el pago, confirma aquí mismo
-//                     (misma lógica idempotente que el webhook).
-//   · cancelar        regreso por cancel_url: expira la sesión y libera fechas
-//   · estado          diagnóstico: modo de Stripe (test/live) y qué falta
-//   · webhook Stripe  se reconoce por el header `stripe-signature`; firma
-//                     verificada con PERLA_STRIPE_WEBHOOK_SECRET.
-//                     checkout.session.completed → pagada + correos
-//                     checkout.session.expired   → libera el apartado
+//   · sesion          la página de éxito lee la reserva. Consulta el cobro en
+//                     BanxPay (status "paid") y, si el aviso aún no llega,
+//                     confirma aquí mismo (misma lógica idempotente).
+//   · cancelar        regreso por cancel_url: libera las fechas si no se pagó
+//   · estado          diagnóstico: modo de BanxPay (test/live) y qué falta
+//   · aviso BanxPay   se reconoce por la cabecera `BanxPay-Signature`; firma
+//                     HMAC-SHA256 verificada con el secreto whsec_bx_….
+//                     checkout.pagado → pagada + correos
+//
+// BanxPay no deja vencer ni cancelar un cobro antes de sus 24 h, y nuestro
+// apartado dura minutos. Si alguien paga un cobro viejo cuando las fechas ya
+// se tomaron, perla_confirmar_pago deja la reserva en 'conflicto' y el hotel
+// recibe el aviso para reembolsar o reubicar.
 //
 // Secrets (Dashboard → Edge Functions → Secrets):
-//   PERLA_STRIPE_SECRET_KEY      opcional; si no, usa STRIPE_SECRET_KEY
-//   PERLA_STRIPE_WEBHOOK_SECRET  whsec_… del endpoint de este webhook
-//   PERLA_SITE_URL               base del landing, p. ej. https://hogapp-smoky.vercel.app
-//                                (si no, PUBLIC_SITE_URL)
-//   RESEND_API_KEY               correos (sin ella el pago funciona)
-//   PERLA_FROM_EMAIL             remitente verificado (si no, FROM_EMAIL)
-//   PERLA_HOTEL_EMAIL            a quién avisar de cada reserva
-//   PERLA_STRIPE_MODO_LIVE       '1' para cobrar con una clave live. Sin él,
-//                                una clave live NO cobra (arranque en prueba).
+//   PERLA_BANXPAY_SECRET_KEY      sk_test_bx_… / sk_live_bx_… (o BANXPAY_SECRET_KEY)
+//   PERLA_BANXPAY_WEBHOOK_SECRET  whsec_bx_… de Desarrolladores → Avisos
+//                                 (o BANXPAY_WEBHOOK_SECRET)
+//   PERLA_PAGOS_MODO_LIVE         '1' para cobrar con una llave live. Sin él,
+//                                 una llave live NO cobra (arranque en prueba).
+//   PERLA_SITE_URL                base del landing (si no, PUBLIC_SITE_URL)
+//   RESEND_API_KEY                correos (sin ella el pago funciona)
+//   PERLA_FROM_EMAIL              remitente verificado (si no, FROM_EMAIL)
+//   PERLA_HOTEL_EMAIL             a quién avisar de cada reserva
 //
-// Verify JWT: DESACTIVADO — Stripe no manda Authorization y el landing es
-// público. Cada entrada se protege sola (firma, ids de sesión no adivinables,
-// y las públicas solo exponen lo mínimo).
+// Las columnas stripe_session_id / stripe_payment_intent de perla_reservas
+// guardan ahora el id del cobro (bxcs_…) y el del pago (pay_…) de BanxPay.
+//
+// Verify JWT: DESACTIVADO — BanxPay no manda Authorization de Supabase y el
+// landing es público. Cada entrada se protege sola.
 //
 // Despliegue:  npx supabase functions deploy perla-reservas --no-verify-jwt
 import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2'
-import Stripe from 'npm:stripe@17.7.0'
 import { habitacionPorId, sitio, texto, formatoMXN } from './sitio.ts'
 import { fechaCorta, fechaLarga, hoyEn, MENSAJES_ERROR, noches, sumarDias, sumarMeses, validarRango } from './fechas.ts'
 
@@ -46,19 +51,49 @@ const json = (body: unknown, status = 200) =>
 const falla = (mensaje: string, error: string, status = 400) => json({ error, mensaje }, status)
 
 const env = (k: string) => Deno.env.get(k) ?? ''
-const stripeKey = () => env('PERLA_STRIPE_SECRET_KEY') || env('STRIPE_SECRET_KEY')
-const esLive = () => /^(sk|rk)_live/.test(stripeKey())
-// Arranca en modo de prueba: con una clave live NO se cobra hasta que se
-// active a propósito el secret PERLA_STRIPE_MODO_LIVE=1.
-const cobroBloqueado = () => esLive() && env('PERLA_STRIPE_MODO_LIVE') !== '1'
+const llave = () => env('PERLA_BANXPAY_SECRET_KEY') || env('BANXPAY_SECRET_KEY')
+const secretoAvisos = () => env('PERLA_BANXPAY_WEBHOOK_SECRET') || env('BANXPAY_WEBHOOK_SECRET')
+const esLive = () => llave().startsWith('sk_live')
+// Arranca en modo de prueba: con una llave live NO se cobra hasta que se
+// active a propósito el secret PERLA_PAGOS_MODO_LIVE=1.
+const cobroBloqueado = () => !llave() || (esLive() && env('PERLA_PAGOS_MODO_LIVE') !== '1')
 
-let _stripe: Stripe | null = null
-function stripe(): Stripe {
-  const key = stripeKey()
-  if (!key) throw new Error('Falta STRIPE_SECRET_KEY')
-  return (_stripe ??= new Stripe(key, { httpClient: Stripe.createFetchHttpClient() }))
+/* ── Cliente mínimo de BanxPay ───────────────────────────────────────────── */
+const BANX = 'https://banx-app-backend.vercel.app/v1'
+
+type Checkout = {
+  id: string; livemode: boolean; amount: number; status: 'open' | 'paid' | 'expired'; url: string
+  reference: string | null; metadata?: Record<string, string>; payment?: string | null
 }
-const cryptoProvider = Stripe.createSubtleCryptoProvider()
+
+class ErrorBanx extends Error {
+  constructor(public status: number, public code: string, mensaje: string) { super(mensaje) }
+}
+
+// Reintenta solo 429 y 5xx, con espera creciente y la misma Idempotency-Key.
+async function banx<T>(metodo: 'GET' | 'POST', ruta: string, cuerpo?: unknown, idem?: string): Promise<T> {
+  for (let intento = 0; ; intento++) {
+    const r = await fetch(BANX + ruta, {
+      method: metodo,
+      headers: {
+        Authorization: `Bearer ${llave()}`,
+        ...(cuerpo ? { 'Content-Type': 'application/json' } : {}),
+        ...(idem ? { 'Idempotency-Key': idem } : {}),
+      },
+      body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+    })
+    const datos = await r.json().catch(() => ({}))
+    if (r.ok) return datos as T
+    if ((r.status === 429 || r.status >= 500) && intento < 2) {
+      await new Promise((ok) => setTimeout(ok, 1000 * 2 ** intento))
+      continue
+    }
+    throw new ErrorBanx(r.status, datos?.error?.code ?? 'ERROR', datos?.error?.message ?? `BanxPay ${r.status}`)
+  }
+}
+
+const esCobro = (id: string) => /^bxcs_[A-Za-z0-9_]+$/.test(id)
+const leerCobro = (id: string) => banx<Checkout>('GET', `/checkouts/${id}`)
 
 type Reserva = {
   id: string; codigo: string; habitacion: string; entrada: string; salida: string; noches: number; huespedes: number
@@ -66,7 +101,7 @@ type Reserva = {
   estado: string; stripe_session_id: string | null; correo_huesped_at: string | null; aviso_hotel_at: string | null
 }
 
-// Orígenes válidos para success/cancel: el sitio configurado, previews de
+// Orígenes válidos para success_url/cancel_url: el sitio configurado, previews de
 // Vercel del mismo proyecto y local. Si no, el sitio configurado.
 function baseSitio(req: Request): string {
   const conf = (env('PERLA_SITE_URL') || env('PUBLIC_SITE_URL') || 'https://hogapp-smoky.vercel.app').replace(/\/+$/, '')
@@ -82,19 +117,19 @@ Deno.serve(async (req) => {
   const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } })
 
   try {
-    const firma = req.headers.get('stripe-signature')
-    if (firma) return await webhook(db, await req.text(), firma)
+    const firma = req.headers.get('banxpay-signature')
+    if (firma) return await aviso(db, await req.text(), firma)
 
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>
     switch (body.action) {
       case 'disponibilidad': return await disponibilidad(db)
       case 'reservar': return await reservar(db, body, req)
-      case 'sesion': return await sesion(db, String(body.session_id ?? ''))
-      case 'cancelar': return await cancelar(db, String(body.session_id ?? ''))
+      case 'sesion': return await sesion(db, String(body.checkout_id ?? ''))
+      case 'cancelar': return await cancelar(db, String(body.reserva ?? ''))
       case 'estado': return json({
-        stripe: esLive() ? 'live' : stripeKey() ? 'test' : null,
+        banxpay: esLive() ? 'live' : llave() ? 'test' : null,
         cobro_bloqueado: cobroBloqueado(),
-        webhook: !!env('PERLA_STRIPE_WEBHOOK_SECRET'),
+        avisos: !!secretoAvisos(),
         correo: !!env('RESEND_API_KEY'),
         aviso_hotel: !!env('PERLA_HOTEL_EMAIL'),
       })
@@ -117,7 +152,7 @@ async function disponibilidad(db: SupabaseClient) {
   return json({ hoy, ocupadas })
 }
 
-/* ── Reservar: apartar + crear sesión de Checkout ───────────────────────── */
+/* ── Reservar: apartar + crear el cobro en BanxPay ───────────────────────── */
 const limpio = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
 async function reservar(db: SupabaseClient, body: Record<string, unknown>, req: Request) {
@@ -162,59 +197,43 @@ async function reservar(db: SupabaseClient, body: Record<string, unknown>, req: 
   }
   const r = data as Reserva
 
-  // 2) Sesión de Checkout con el total calculado aquí.
+  // 2) Cobro en BanxPay con el total calculado aquí.
   const base = baseSitio(req)
   const nombreHab = texto(hab.nombre)
   try {
-    const sesion = await stripe().checkout.sessions.create({
-      mode: 'payment',
-      locale: 'es-419',
+    const cobro = await banx<Checkout>('POST', '/checkouts', {
+      amount: tarifa * n,
       currency: 'mxn',
-      // Solo tarjeta: OXXO y SPEI tardan días y el apartado dura minutos.
-      payment_method_types: ['card'],
+      description: `${nombreHab} · ${fechaCorta(e)} → ${fechaCorta(s)} · ${n} ${n === 1 ? 'noche' : 'noches'}`.slice(0, 120),
+      reference: r.codigo,
       customer_email: correo,
-      client_reference_id: r.id,
-      expires_at: Math.floor(Date.now() / 1000) + minutosSesion * 60,
-      line_items: [{
-        quantity: n,
-        price_data: {
-          currency: 'mxn',
-          unit_amount: tarifa,
-          product_data: {
-            name: `${nombreHab} · ${sitio.nombre}`,
-            description: `${fechaCorta(e)} → ${fechaCorta(s)} · ${n} ${n === 1 ? 'noche' : 'noches'} · ${huespedes} ${huespedes === 1 ? 'huésped' : 'huéspedes'}`,
-          },
-        },
-      }],
+      // BanxPay agrega ?checkout_id=bxcs_… a success_url.
+      success_url: `${base}/perla/reserva/exito`,
+      cancel_url: `${base}/perla/reserva/cancelada?reserva=${r.id}`,
       metadata: {
         app: 'perla', reserva_id: r.id, codigo: r.codigo, habitacion: hab.id,
         entrada: e, salida: s, huespedes: String(huespedes), nombre, telefono,
       },
-      payment_intent_data: {
-        description: `${sitio.nombre} · ${r.codigo} · ${nombreHab} · ${e} → ${s}`,
-        metadata: { app: 'perla', reserva_id: r.id, codigo: r.codigo, habitacion: hab.id, entrada: e, salida: s },
-      },
-      success_url: `${base}/perla/reserva/exito?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${base}/perla/reserva/cancelada?session_id={CHECKOUT_SESSION_ID}`,
-    }, { idempotencyKey: `perla-${r.id}` })
+    }, `perla-${r.id}`)
 
-    await db.from('perla_reservas').update({ stripe_session_id: sesion.id }).eq('id', r.id)
-    return json({ url: sesion.url })
+    await db.from('perla_reservas').update({ stripe_session_id: cobro.id }).eq('id', r.id)
+    return json({ url: cobro.url })
   } catch (err) {
-    console.error('[reservar] stripe', err)
+    console.error('[reservar] banxpay', err)
     await db.from('perla_reservas').update({ estado: 'expirada', apartada_hasta: null }).eq('id', r.id)
-    return falla('No pudimos abrir el pago. Intenta de nuevo en un momento.', 'error_stripe', 502)
+    return falla('No pudimos abrir el pago. Intenta de nuevo en un momento.', 'error_pago', 502)
   }
 }
 
-/* ── Confirmación (webhook y página de éxito; idempotente) ──────────────── */
-async function confirmar(db: SupabaseClient, s: Stripe.Checkout.Session): Promise<Reserva | null> {
-  if (s.payment_status !== 'paid') return null
-  const pi = typeof s.payment_intent === 'string' ? s.payment_intent : (s.payment_intent?.id ?? null)
-  const { data, error } = await db.rpc('perla_confirmar_pago', { p_session_id: s.id, p_payment_intent: pi })
+/* ── Confirmación (aviso y página de éxito; idempotente) ────────────────── */
+// Siempre con el cobro recién consultado en BanxPay: es la fuente de verdad.
+async function confirmar(db: SupabaseClient, c: Checkout): Promise<Reserva | null> {
+  if (c.status !== 'paid' || c.metadata?.app !== 'perla') return null
+  const { data, error } = await db.rpc('perla_confirmar_pago', { p_session_id: c.id, p_payment_intent: c.payment ?? null })
   if (error) throw error
   const r = data as Reserva | null
   if (!r?.id) return null
+  if (c.amount !== r.total_centavos) console.error('[confirmar] monto distinto', c.id, c.amount, r.total_centavos)
   await notificar(db, r)
   return r
 }
@@ -235,11 +254,15 @@ async function notificar(db: SupabaseClient, r: Reserva) {
 }
 
 async function sesion(db: SupabaseClient, id: string) {
-  if (!id.startsWith('cs_')) return falla('Sesión inválida', 'sesion_invalida')
-  const s = await stripe().checkout.sessions.retrieve(id)
-  if (s.metadata?.app !== 'perla') return falla('Sesión inválida', 'sesion_invalida')
-  const pagado = s.payment_status === 'paid'
-  const r = pagado ? await confirmar(db, s) : null
+  if (!esCobro(id)) return falla('Sesión inválida', 'sesion_invalida')
+  let c: Checkout
+  try { c = await leerCobro(id) } catch (e) {
+    if (e instanceof ErrorBanx && e.status === 404) return falla('Sesión inválida', 'sesion_invalida')
+    throw e
+  }
+  if (c.metadata?.app !== 'perla') return falla('Sesión inválida', 'sesion_invalida')
+  const pagado = c.status === 'paid'
+  const r = pagado ? await confirmar(db, c) : null
   if (!r) return json({ pagado })
   const hab = habitacionPorId(r.habitacion)
   return json({
@@ -252,42 +275,54 @@ async function sesion(db: SupabaseClient, id: string) {
   })
 }
 
-async function liberar(db: SupabaseClient, id: string) {
-  await db.from('perla_reservas').update({ estado: 'expirada', apartada_hasta: null })
-    .eq('stripe_session_id', id).eq('estado', 'apartada')
-}
-
-async function cancelar(db: SupabaseClient, id: string) {
-  if (!id.startsWith('cs_')) return json({ ok: false })
-  const s = await stripe().checkout.sessions.retrieve(id)
-  if (s.metadata?.app !== 'perla' || s.status === 'complete') return json({ ok: false })
-  if (s.status === 'open') await stripe().checkout.sessions.expire(id)
-  await liberar(db, id)
+// Regreso por «Cancelar y volver». El id de la reserva (uuid) no se adivina.
+async function cancelar(db: SupabaseClient, reservaId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(reservaId)) return json({ ok: false })
+  const { data } = await db.from('perla_reservas').select('id, estado, stripe_session_id').eq('id', reservaId).maybeSingle()
+  if (!data || data.estado !== 'apartada') return json({ ok: false })
+  // Si justo pagó, no se libera: se confirma.
+  if (data.stripe_session_id) {
+    const c = await leerCobro(data.stripe_session_id).catch(() => null)
+    if (c?.status === 'paid') { await confirmar(db, c); return json({ ok: false, pagado: true }) }
+  }
+  await db.from('perla_reservas').update({ estado: 'expirada', apartada_hasta: null }).eq('id', reservaId).eq('estado', 'apartada')
   return json({ ok: true })
 }
 
-/* ── Webhook ─────────────────────────────────────────────────────────────── */
-async function webhook(db: SupabaseClient, cuerpo: string, firma: string) {
-  const secreto = env('PERLA_STRIPE_WEBHOOK_SECRET')
-  if (!secreto) return new Response('Falta PERLA_STRIPE_WEBHOOK_SECRET', { status: 500 })
-  let evento: Stripe.Event
-  try {
-    evento = await stripe().webhooks.constructEventAsync(cuerpo, firma, secreto, undefined, cryptoProvider)
-  } catch (e) {
-    console.error('[webhook] firma inválida', e)
+/* ── Aviso de BanxPay (webhook) ──────────────────────────────────────────── */
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('')
+
+// BanxPay-Signature: t=<segundos>,v1=<hex>; v1 = HMAC-SHA256(secreto, `${t}.${cuerpo crudo}`).
+async function firmaValida(cuerpo: string, cabecera: string, secreto: string): Promise<boolean> {
+  const partes = Object.fromEntries(cabecera.split(',').map((x) => x.trim().split('=')))
+  const t = Number(partes.t)
+  if (!Number.isFinite(t) || Math.abs(Date.now() / 1000 - t) > 300 || !partes.v1) return false
+  const enc = new TextEncoder()
+  const k = await crypto.subtle.importKey('raw', enc.encode(secreto), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const esperada = hex(await crypto.subtle.sign('HMAC', k, enc.encode(`${t}.${cuerpo}`)))
+  const recibida = String(partes.v1).toLowerCase()
+  // Comparación en tiempo constante.
+  if (esperada.length !== recibida.length) return false
+  let dif = 0
+  for (let i = 0; i < esperada.length; i++) dif |= esperada.charCodeAt(i) ^ recibida.charCodeAt(i)
+  return dif === 0
+}
+
+async function aviso(db: SupabaseClient, cuerpo: string, firma: string) {
+  const secreto = secretoAvisos()
+  if (!secreto) return new Response('Falta PERLA_BANXPAY_WEBHOOK_SECRET', { status: 500 })
+  if (!(await firmaValida(cuerpo, firma, secreto))) {
+    console.error('[aviso] firma inválida')
     return new Response('Firma inválida', { status: 400 })
   }
-  const s = evento.data.object as Stripe.Checkout.Session
-  // El mismo Stripe puede tener otros productos (Ronqueo, Wellness): solo los nuestros.
-  if (s?.metadata?.app !== 'perla') return json({ recibido: true, ignorado: true })
-  switch (evento.type) {
-    case 'checkout.session.completed':
-    case 'checkout.session.async_payment_succeeded':
-      await confirmar(db, s)
-      break
-    case 'checkout.session.expired':
-      await liberar(db, s.id)
-      break
+  const evento = JSON.parse(cuerpo) as { id: string; type: string; data?: { object?: { id?: string; payment?: string } } }
+  // Solo interesa el pago. Un pago rechazado deja el cobro abierto (puede
+  // reintentar) y el apartado vence solo. `prueba` solo se contesta 2xx.
+  if (evento.type === 'checkout.pagado') {
+    const id = evento.data?.object?.id ?? ''
+    // Se consulta el cobro: confirma que es de esta cuenta y trae metadata.
+    // confirmar() es idempotente, así que un aviso repetido no hace daño.
+    if (esCobro(id)) await confirmar(db, { ...(await leerCobro(id)), payment: evento.data?.object?.payment ?? null })
   }
   return json({ recibido: true })
 }
