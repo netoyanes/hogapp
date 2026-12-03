@@ -12,7 +12,7 @@
 // con un marcador visible "Pendiente". Cuando tengas el dato real, cámbialo
 // por un texto normal:   pendiente('15:00')  →  '15:00'
 //
-// El precio que se cobra en Stripe se calcula en el servidor con
+// El precio que se cobra en BanxPay se calcula en el servidor con
 // `tarifaMXN` de este archivo. Lo que mande el navegador no cuenta.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -23,7 +23,7 @@ export type Dato = string | Pendiente
 
 export const pendiente = (valor: string): Pendiente => ({ pendiente: valor })
 export const esPendiente = (d: Dato): d is Pendiente => typeof d !== 'string'
-/** Texto plano de un dato (para correos, Stripe, metadatos, SEO). */
+/** Texto plano de un dato (para correos, BanxPay, metadatos, SEO). */
 export const texto = (d: Dato): string => (typeof d === 'string' ? d : d.pendiente)
 
 export type Foto = {
@@ -111,7 +111,7 @@ export const sitio = {
     nochesMinimas: 1,
     nochesMaximas: 30,
     mesesAdelante: 12,
-    /** Minutos que se apartan las fechas mientras la persona paga en Stripe. */
+    /** Minutos que se apartan las fechas mientras la persona paga en BanxPay. */
     minutosApartado: 30,
   },
 
@@ -206,7 +206,7 @@ export const sitio = {
       titulo: 'Reserva directo con nosotros',
       pasos: [
         'Elige tu cuarto y tus fechas.',
-        'Paga en línea, seguro con Stripe.',
+        'Paga en línea con tarjeta, seguro con BanxPay.',
         'Llegas. Ya hay café.',
       ],
       boton: 'Elegir fechas',

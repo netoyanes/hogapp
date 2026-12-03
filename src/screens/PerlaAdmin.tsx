@@ -7,9 +7,9 @@ import { KPITile, SegmentedControl, StatusBadgeV2, EmptyStateV2, showToast, type
 // PERLA ESCONDIDA · el lado interno de las reservas del hotel
 //
 // Las reservas las escribe el landing público (Next.js, carpeta perla/) con
-// Stripe Checkout + webhook. Aquí se ven ocupación, ingresos y huéspedes, se
+// BanxPay (cobro con tarjeta) + aviso verificado. Aquí se ven ocupación, ingresos y huéspedes, se
 // bloquean fechas a mano (reservas por WhatsApp, mantenimiento) y se cancelan
-// bloqueos. Un reembolso se hace en Stripe; aquí solo se marca.
+// bloqueos. Un reembolso se hace en BanxPay; aquí solo se marca.
 //
 // Acceso: MASTER, C_LEVEL, DEV o la app 'perla' asignada; la policy
 // (fn_perla_staff) lo vuelve a verificar en la base.
@@ -129,7 +129,7 @@ export function PerlaAdmin() {
         <BedDouble size={17} style={{ color: 'var(--accent)' }} />
         <div style={{ flex: 1, minWidth: 200 }}>
           <h1 style={{ color: 'var(--text-primary)', fontWeight: 700, fontSize: 17, margin: 0 }}>Perla Escondida</h1>
-          <p style={{ color: 'var(--text-tertiary)', fontSize: 12, margin: '2px 0 0' }}>Constitución 215 · 2 habitaciones. Reservas pagadas con Stripe desde el landing público.</p>
+          <p style={{ color: 'var(--text-tertiary)', fontSize: 12, margin: '2px 0 0' }}>Constitución 215 · 2 habitaciones. Reservas pagadas con BanxPay desde el landing público.</p>
         </div>
         <button onClick={() => setBloqueo(true)} style={btn}><Lock size={14} /> Bloquear fechas</button>
         {LANDING && <a href={LANDING} target="_blank" rel="noreferrer" style={btn}><ExternalLink size={14} /> Abrir landing</a>}
@@ -140,7 +140,7 @@ export function PerlaAdmin() {
       <div style={{ flex: 1, overflowY: 'auto', padding: '16px 20px 32px' }}>
         {conflictos.length > 0 && (
           <div role="alert" style={{ border: '1px solid var(--status-risk)', color: 'var(--status-risk)', borderRadius: 'var(--radius-md)', padding: '10px 14px', marginBottom: 14, fontSize: 13 }}>
-            {conflictos.length === 1 ? 'Hay 1 reserva' : `Hay ${conflictos.length} reservas`} pagada{conflictos.length === 1 ? '' : 's'} sobre fechas que ya estaban tomadas. Reembolsa en Stripe o reubica, y márcala.
+            {conflictos.length === 1 ? 'Hay 1 reserva' : `Hay ${conflictos.length} reservas`} pagada{conflictos.length === 1 ? '' : 's'} sobre fechas que ya estaban tomadas. Reembolsa en BanxPay o reubica, y márcala.
           </div>
         )}
 
@@ -149,7 +149,7 @@ export function PerlaAdmin() {
           <KPITile label={`Ingreso ${new Date().toLocaleDateString('es-MX', { month: 'long' })}`} value={`${pesos(ingresoMes)} MXN`} />
           <KPITile label="Ingreso total" value={`${pesos(ingresoTotal)} MXN`} hint={`${pagadas.length} reservas pagadas`} />
           <KPITile label="Llegan hoy" value={String(llegadasHoy.length)} hint={llegadasHoy.map(r => r.nombre).join(', ') || 'Nadie'} />
-          <KPITile label="Pagando ahora" value={String(pagando.length)} hint="Apartados de 35 min mientras pagan en Stripe" />
+          <KPITile label="Pagando ahora" value={String(pagando.length)} hint="Apartados de 35 min mientras pagan en BanxPay" />
           <KPITile label="Correos" value={sinCorreo ? `${sinCorreo} sin enviar` : 'Al día'} color={sinCorreo ? 'var(--status-risk)' : undefined} hint="Confirmaciones a huéspedes con estancia próxima" />
         </div>
 
@@ -208,8 +208,8 @@ export function PerlaAdmin() {
                           <button style={{ ...btn, padding: '6px 10px' }} onClick={() => cambiarEstado(r, 'cancelada', `¿Liberar ${corta(r.entrada)} → ${corta(r.salida)}?`)}><X size={13} /> Liberar</button>
                         )}
                         {(r.estado === 'pagada' || r.estado === 'conflicto') && (
-                          <button style={{ ...btn, padding: '6px 10px' }} title="Haz primero el reembolso en Stripe"
-                            onClick={() => cambiarEstado(r, 'reembolsada', `¿Marcar ${r.codigo} como reembolsada y liberar las fechas? El reembolso se hace en el dashboard de Stripe.`)}>
+                          <button style={{ ...btn, padding: '6px 10px' }} title="Haz primero el reembolso en BanxPay"
+                            onClick={() => cambiarEstado(r, 'reembolsada', `¿Marcar ${r.codigo} como reembolsada y liberar las fechas? El reembolso se hace en tu cuenta de BanxPay.`)}>
                             Marcar reembolso
                           </button>
                         )}

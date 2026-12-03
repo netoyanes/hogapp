@@ -70,7 +70,7 @@ export function Reservador({
   }
   const cerrar = () => dialogo.current?.close()
 
-  // Si regresan con el botón "atrás" desde Stripe, el diálogo no debe quedar bloqueado.
+  // Si regresan con el botón "atrás" desde la página de pago, el diálogo no debe quedar bloqueado.
   useEffect(() => {
     const f = () => setEnviando(false)
     window.addEventListener('pageshow', f)
@@ -248,7 +248,7 @@ export function Reservador({
           </div>
 
           <div className="sticky bottom-0 mt-auto flex flex-col gap-2 border-t border-noche bg-arena px-5 py-4 md:flex-row md:items-center md:justify-between md:px-8">
-            <p className="mono-nota">Pagas en la página segura de Stripe. Las fechas se apartan mientras pagas.</p>
+            <p className="mono-nota">Pagas con tarjeta en la página segura de BanxPay. Las fechas se apartan mientras pagas.</p>
             <button type="submit" className={claseBoton('primario')} disabled={enviando || n === 0}>
               {enviando ? 'Abriendo pago…' : n > 0 ? `Pagar ${mxn(total)}` : 'Pagar'}
             </button>

@@ -4,7 +4,7 @@ import { fechaLarga } from '../../supabase/functions/perla-reservas/fechas'
 import { claseBoton } from './estilos'
 import { llamar } from './api'
 
-/** Marco sencillo para las páginas de regreso de Stripe. */
+/** Marco sencillo para las páginas de regreso del pago (BanxPay). */
 function Marco({ fondo = 'bg-caqui', children }: { fondo?: string; children: ReactNode }) {
   return (
     <>
@@ -20,7 +20,9 @@ function Marco({ fondo = 'bg-caqui', children }: { fondo?: string; children: Rea
   )
 }
 
-const sesionDeUrl = () => new URLSearchParams(window.location.search).get('session_id') ?? ''
+const param = (k: string) => new URLSearchParams(window.location.search).get(k) ?? ''
+// BanxPay regresa a success_url?checkout_id=bxcs_…
+const cobroDeUrl = () => param('checkout_id')
 
 type ReservaPublica = {
   codigo: string; estado: string; nombre: string; correo: string | null; habitacion: string
@@ -28,15 +30,15 @@ type ReservaPublica = {
 }
 
 export function Exito() {
-  const [estado, setEstado] = useState<'cargando' | 'listo' | 'pendiente'>(() => (sesionDeUrl().startsWith('cs_') ? 'cargando' : 'pendiente'))
+  const [estado, setEstado] = useState<'cargando' | 'listo' | 'pendiente'>(() => (cobroDeUrl().startsWith('bxcs_') ? 'cargando' : 'pendiente'))
   const [reserva, setReserva] = useState<ReservaPublica | null>(null)
 
   useEffect(() => {
     document.title = `Reserva confirmada · ${sitio.nombre}`
-    const id = sesionDeUrl()
-    if (!id.startsWith('cs_')) return
+    const id = cobroDeUrl()
+    if (!id.startsWith('bxcs_')) return
     // Si el webhook todavía no llega, la función confirma aquí (es idempotente).
-    llamar<{ pagado?: boolean; reserva?: ReservaPublica }>('sesion', { session_id: id })
+    llamar<{ pagado?: boolean; reserva?: ReservaPublica }>('sesion', { checkout_id: id })
       .then(({ datos }) => {
         if (datos.pagado && datos.reserva) {
           setReserva(datos.reserva)
@@ -109,9 +111,9 @@ export function Exito() {
 export function Cancelada() {
   useEffect(() => {
     document.title = `Pago cancelado · ${sitio.nombre}`
-    // Expira la sesión en Stripe y libera las fechas de inmediato.
-    const id = sesionDeUrl()
-    if (id.startsWith('cs_')) llamar('cancelar', { session_id: id }).catch(() => {})
+    // Libera las fechas de inmediato (cancel_url trae el id de la reserva).
+    const id = param('reserva')
+    if (id) llamar('cancelar', { reserva: id }).catch(() => {})
   }, [])
 
   return (
