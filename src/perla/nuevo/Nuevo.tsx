@@ -113,7 +113,7 @@ function Intro() {
     <section id="bienvenida" aria-label="Bienvenida" className="contenedor flex flex-col items-center gap-7 py-20 text-center lg:py-32">
       <p className="etiqueta">{d.colonia} · {d.ciudad}</p>
       <p className="titular-m max-w-[980px] lg:text-[56px] lg:leading-[1.08]">
-        Una casa color arena en {d.calle}. Arriba, dos cuartos privados. Abajo, cocina sinaloense y barra wellness.
+        Una casa color arena en {d.calle}. Dos cuartos privados y, a unos pasos, cocina sinaloense y la barra wellness Don Cacao. Todo en planta baja.
       </p>
       <Liga href="#habitaciones">Ver habitaciones</Liga>
     </section>
