@@ -55,3 +55,9 @@
   .contenedor { width: 100%; max-width: 1440px; margin-inline: auto; padding-inline: 20px; }
   @media (min-width: 1024px) { .contenedor { padding-inline: 72px; } }
 }
+
+/* Cinta "Próximamente" de /perla/nuevo */
+@keyframes perla-cinta { to { transform: translateX(-50%); } }
+.cinta-pista { animation: perla-cinta 40s linear infinite; }
+.cinta:hover .cinta-pista { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .cinta-pista { animation: none; } }
