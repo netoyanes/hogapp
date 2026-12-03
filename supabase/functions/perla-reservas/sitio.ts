@@ -64,7 +64,7 @@ export const sitio = {
   seo: {
     titulo: 'Perla Escondida · Hotel boutique en el Centro Histórico de Mazatlán',
     descripcion:
-      'Dos cuartos privados en una casa color arena en Constitución 215, Centro Histórico de Mazatlán. Abajo, cocina sinaloense y barra wellness. Reserva directo y paga en línea.',
+      'Dos cuartos privados en una casa color arena en Constitución 215, Centro Histórico de Mazatlán. Todo en planta baja, con cocina sinaloense y la barra wellness Don Cacao bajo el mismo techo. Reserva directo y paga en línea.',
   },
 
   direccion: {
@@ -95,13 +95,13 @@ export const sitio = {
   },
 
   estancia: {
-    checkIn: pendiente('15:00') as Dato,
-    checkOut: pendiente('12:00') as Dato,
+    checkIn: '15:00' as Dato,
+    checkOut: '12:00' as Dato,
     incluye: [
-      pendiente('Wifi'),
-      pendiente('Aire acondicionado'),
-      pendiente('Toallas y blancos'),
-      pendiente('Agua y café'),
+      'Wifi',
+      'Aire acondicionado',
+      'Toallas y blancos',
+      'Agua y café',
     ] as Dato[],
     cancelacion: pendiente(
       'Reembolso completo si cancelas 7 días o más antes de tu llegada. Después de eso no hay reembolso.',
@@ -121,7 +121,7 @@ export const sitio = {
       numero: 'Habitación 01',
       nombre: pendiente('Cuarto Perla'),
       detalles: ['Una cama matrimonial', 'Baño privado', 'Hasta 2 personas'],
-      extras: pendiente('Aire acondicionado · Wifi'),
+      extras: 'Aire acondicionado · Wifi',
       tarifaMXN: 1600,
       maxHuespedes: 2,
       foto: {
@@ -135,7 +135,7 @@ export const sitio = {
       numero: 'Habitación 02',
       nombre: pendiente('Cuarto Concha'),
       detalles: ['Dos camas matrimoniales', 'Baño externo compartido con las áreas comunes', 'Hasta 4 personas'],
-      extras: pendiente('Aire acondicionado · Wifi'),
+      extras: 'Aire acondicionado · Wifi',
       tarifaMXN: 1400,
       maxHuespedes: 4,
       foto: { src: 'habitacion-doble', alt: 'Habitación doble con dos camas matrimoniales', etiqueta: 'Foto · habitación doble' },
@@ -155,7 +155,7 @@ export const sitio = {
       sello: 'Hotel boutique · Centro Histórico de Mazatlán',
       selloMovil: 'Hotel boutique · Mazatlán',
       titulo: 'Lo bueno está adentro',
-      texto: 'Dos cuartos privados en una casa color arena. Abajo, cocina sinaloense y barra wellness.',
+      texto: 'Dos cuartos privados en una casa color arena. Bajo el mismo techo, cocina sinaloense y la barra wellness Don Cacao.',
       botonPrimario: 'Reservar',
       botonSecundario: 'Ver habitaciones',
       foto: {
@@ -167,7 +167,7 @@ export const sitio = {
     datos: [
       { numero: '02', etiqueta: 'Habitaciones privadas' },
       { numero: '01', etiqueta: 'Cocina sinaloense' },
-      { numero: '01', etiqueta: 'Barra wellness' },
+      { numero: '01', etiqueta: 'Barra wellness Don Cacao' },
       { numero: '215', etiqueta: 'Constitución, Centro Histórico' },
     ],
     habitaciones: {
@@ -178,26 +178,26 @@ export const sitio = {
     },
     adentro: {
       etiqueta: 'Adentro de la casa',
-      titulo: 'Baja a desayunar. O por un licuado.',
-      texto: 'En la planta baja hay dos negocios abiertos a huéspedes y vecinos.',
-      proximamente: 'Barra de ostiones y más camas, bajo el mismo techo.',
+      titulo: 'Sal a desayunar. O por un licuado.',
+      texto: 'Todo está en planta baja: tu cuarto y, a unos pasos, dos negocios abiertos a huéspedes y vecinos.',
+      proximamente: 'Segunda planta en verano de 2027. Barra de ostiones y más camas, bajo el mismo techo.',
     },
     negocios: {
       concha: {
-        etiqueta: 'Planta baja',
+        etiqueta: 'Cocina',
         nombre: 'Doña Concha',
         subtitulo: 'Cocina económica tradicional sinaloense',
         texto: 'Desayunos y comidas del día, como en casa. El menú cambia diario.',
         horario: pendiente('Lunes a sábado · 8:00 a 17:00') as Dato,
-        foto: { src: 'comedor', alt: 'Mesa larga con sillas tejidas frente a la barra de la planta baja', etiqueta: 'Foto · plato del día' } as Foto,
+        foto: { src: 'comedor', alt: 'Mesa larga con sillas tejidas frente a la barra', etiqueta: 'Foto · plato del día' } as Foto,
       },
       wellness: {
-        etiqueta: 'Planta baja',
-        nombre: 'Barra wellness',
+        etiqueta: 'Barra wellness',
+        nombre: 'Don Cacao',
         subtitulo: 'Licuados y superfoods',
         texto: 'Licuados, jugos y bowls para empezar el día o bajar el calor.',
         horario: pendiente('Todos los días · 8:00 a 14:00') as Dato,
-        foto: { src: 'wellness', alt: 'Licuado servido en la barra wellness', etiqueta: 'Foto · licuado en barra' } as Foto,
+        foto: { src: 'wellness', alt: 'Huéspedes y vecinos en la barra de Don Cacao, con la mesa larga y café servido', etiqueta: 'Foto · Don Cacao' } as Foto,
       },
     },
     ubicacion: { etiqueta: 'Cómo llegar', boton: 'Abrir en Maps' },
@@ -207,7 +207,7 @@ export const sitio = {
       pasos: [
         'Elige tu cuarto y tus fechas.',
         'Paga en línea, seguro con Stripe.',
-        'Llegas. Abajo ya hay café.',
+        'Llegas. Ya hay café.',
       ],
       boton: 'Elegir fechas',
     },
