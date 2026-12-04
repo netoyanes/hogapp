@@ -1,24 +1,6 @@
-import type { ComponentProps, ReactNode } from 'react'
 import { esPendiente, type Dato, type Foto as FotoT } from '../../supabase/functions/perla-reservas/sitio'
 
-import { claseBoton, cx, type Variante } from './estilos'
-
-export function Boton({ variante = 'primario', className, ...p }: ComponentProps<'button'> & { variante?: Variante }) {
-  return <button type="button" className={claseBoton(variante, className)} {...p} />
-}
-
-export function BotonEnlace({ variante = 'primario', className, ...p }: ComponentProps<'a'> & { variante?: Variante }) {
-  return <a className={claseBoton(variante, className)} {...p} />
-}
-
-/* ── Sello: píldora con borde y etiqueta ─────────────────────────────────── */
-export function Sello({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <span className={cx('etiqueta inline-flex items-start rounded-full border border-current px-[14px] py-2', className)}>
-      {children}
-    </span>
-  )
-}
+import { cx } from './estilos'
 
 /* ── Dato con marcador visible de "Pendiente" ────────────────────────────── */
 export function D({ v }: { v: Dato }) {
@@ -89,27 +71,3 @@ export function Foto({
     </div>
   )
 }
-
-/* ── Encabezado de sección: etiqueta, titular y texto ────────────────────── */
-export function Encabezado({
-  etiqueta,
-  titulo,
-  texto,
-  id,
-}: {
-  etiqueta: string
-  titulo: string
-  texto?: string
-  id?: string
-}) {
-  return (
-    <header className="flex flex-col gap-3 lg:gap-[18px]">
-      <p className="etiqueta">{etiqueta}</p>
-      <h2 id={id} className="titular-l max-w-[860px]">
-        {titulo}
-      </h2>
-      {texto && <p className="mono-lead max-w-[720px]">{texto}</p>}
-    </header>
-  )
-}
-

@@ -7,10 +7,11 @@ archivo, el sitio muestra el contenedor yute con su etiqueta.
 | Archivo                | Dónde aparece                              |
 |------------------------|--------------------------------------------|
 | casa                   | Hero (portada)                             |
-| habitacion-privada     | Tarjeta de la habitación con baño privado  |
-| habitacion-doble       | Tarjeta de la habitación doble             |
 | comedor                | Tarjeta de Doña Concha                     |
 | wellness               | Tarjeta de la barra wellness               |
+
+Fotos de los cuartos: sube el archivo aquí y agrega `foto: { src: 'nombre', alt: '…', etiqueta: '…' }`
+a la habitación en `sitio.ts`. Sin `foto`, la tarjeta del cuarto va sin imagen.
 
 La imagen para compartir en redes es `public/perla-og.jpg` (1200×630).
 Nombres y textos alternativos: `supabase/functions/perla-reservas/sitio.ts`.

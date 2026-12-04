@@ -53,10 +53,6 @@
       "destination": "/perla.html"
     },
     {
-      "source": "/perla/nuevo",
-      "destination": "/perla.html"
-    },
-    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
@@ -64,15 +60,6 @@
   "headers": [
     {
       "source": "/perla/reserva/:paso",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, nofollow"
-        }
-      ]
-    },
-    {
-      "source": "/perla/nuevo",
       "headers": [
         {
           "key": "X-Robots-Tag",

@@ -56,7 +56,7 @@
   @media (min-width: 1024px) { .contenedor { padding-inline: 72px; } }
 }
 
-/* Cinta "Próximamente" de /perla/nuevo */
+/* Cinta "Próximamente" del landing */
 @keyframes perla-cinta { to { transform: translateX(-50%); } }
 .cinta-pista { animation: perla-cinta 40s linear infinite; }
 .cinta:hover .cinta-pista { animation-play-state: paused; }

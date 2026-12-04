@@ -157,7 +157,7 @@ export function Reservador({
                 </p>
               ) : disp.error || !hoy ? (
                 <p className="mono-cuerpo" role="alert">
-                  No pudimos cargar el calendario. Recarga la página o escríbenos por WhatsApp.
+                  No pudimos cargar el calendario. Recarga la página e intenta de nuevo.
                 </p>
               ) : (
                 <Calendario
