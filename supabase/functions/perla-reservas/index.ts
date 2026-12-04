@@ -38,7 +38,7 @@
 //
 // Despliegue:  npx supabase functions deploy perla-reservas --no-verify-jwt
 import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2'
-import { habitacionPorId, sitio, texto, formatoMXN } from './sitio.ts'
+import { habitacionPorId, hayWhatsApp, sitio, texto, formatoMXN } from './sitio.ts'
 import { fechaCorta, fechaLarga, hoyEn, MENSAJES_ERROR, noches, sumarDias, sumarMeses, validarRango } from './fechas.ts'
 
 const CORS = {
@@ -156,7 +156,7 @@ async function disponibilidad(db: SupabaseClient) {
 const limpio = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
 async function reservar(db: SupabaseClient, body: Record<string, unknown>, req: Request) {
-  if (cobroBloqueado()) return falla('Las reservas en línea abren muy pronto. Escríbenos por WhatsApp para reservar.', 'pagos_no_activos', 503)
+  if (cobroBloqueado()) return falla(`Las reservas en línea abren muy pronto.${hayWhatsApp() ? ' Escríbenos por WhatsApp para reservar.' : ''}`, 'pagos_no_activos', 503)
   const hab = habitacionPorId(String(body.habitacion ?? ''))
   if (!hab) return falla('Elige una habitación.', 'habitacion_invalida')
 
@@ -343,6 +343,12 @@ async function enviar(para: string, asunto: string, html: string, responderA?: s
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
+// Solo los datos de contacto que ya existen en sitio.ts.
+function contactoPie(): string {
+  const partes = [hayWhatsApp() ? `WhatsApp ${texto(sitio.contacto.whatsappVisible)}` : '', texto(sitio.contacto.correo)].filter(Boolean)
+  return partes.length ? `<br>${esc(partes.join(' · '))}` : ''
+}
+
 function plantilla(titulo: string, intro: string, r: Reserva, pie: string): string {
   const hab = habitacionPorId(r.habitacion)
   const filas: [string, string][] = [
@@ -365,7 +371,7 @@ function plantilla(titulo: string, intro: string, r: Reserva, pie: string): stri
 <p style="font-size:15px;line-height:1.6;margin:0 0 24px">${intro}</p>
 <table style="width:100%;border-collapse:collapse">${tabla}</table>
 <p style="font-size:13px;line-height:1.6;margin:24px 0 0">${pie}</p>
-<p style="font-size:12px;line-height:1.5;margin:32px 0 0">${esc(d.calle)}, ${esc(d.colonia)}, ${esc(d.ciudad)}, ${esc(d.estado)}<br>WhatsApp ${esc(texto(sitio.contacto.whatsappVisible))} · ${esc(texto(sitio.contacto.correo))}</p>
+<p style="font-size:12px;line-height:1.5;margin:32px 0 0">${esc(d.calle)}, ${esc(d.colonia)}, ${esc(d.ciudad)}, ${esc(d.estado)}${contactoPie()}</p>
 </div></body></html>`
 }
 
@@ -376,8 +382,8 @@ function correoHuesped(r: Reserva) {
     'Tu reserva está confirmada',
     `${esc(nombre)}, gracias por reservar directo con nosotros. Tu código es <strong>${esc(r.codigo)}</strong>.`,
     r,
-    `${esc(texto(sitio.estancia.cancelacion))}<br>${esc(texto(sitio.estancia.impuestos))}<br>¿Dudas o llegas tarde? Escríbenos por WhatsApp.`,
-  ), texto(sitio.contacto.correo))
+    `${esc(texto(sitio.estancia.cancelacion))}<br>${esc(texto(sitio.estancia.impuestos))}<br>${hayWhatsApp() ? '¿Dudas o llegas tarde? Escríbenos por WhatsApp.' : ''}`,
+  ), texto(sitio.contacto.correo) || env('PERLA_HOTEL_EMAIL') || undefined)
 }
 
 function avisoHotel(r: Reserva, nota?: string) {

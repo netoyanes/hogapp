@@ -26,8 +26,8 @@ interface Reserva {
 }
 
 const HABITACIONES: { id: Reserva['habitacion']; nombre: string }[] = [
-  { id: 'privada', nombre: 'Baño privado' },
-  { id: 'doble', nombre: 'Doble' },
+  { id: 'privada', nombre: 'Cuarto Perla' },
+  { id: 'doble', nombre: 'Cuarto Concha' },
 ]
 const nombreHab = (id: string) => HABITACIONES.find(h => h.id === id)?.nombre ?? id
 const LANDING = (import.meta.env.VITE_PERLA_URL as string | undefined) || '/perla'

@@ -1,13 +1,11 @@
-// Propuesta de diseño "editorial" para Perla Escondida (/perla/nuevo).
-// Inspiración de lenguaje (no de marca): portada a sangre con el logo al
-// centro, textos centrados de revista, tarjetas verticales de cuarto, mitades
-// foto/color a todo el ancho y acentos en script. Usa la misma configuración,
-// paleta y tipografías de Perla, y el mismo diálogo de reserva.
+// Landing de Perla Escondida (/perla): portada a sangre con el logo al centro,
+// textos centrados, tarjetas de cuarto, mitades foto/color y acentos en script.
+// Todo el contenido sale de sitio.ts.
 import { useEffect, useState, type ComponentProps } from 'react'
-import { enlaceMaps, enlaceWhatsApp, sitio, texto, formatoMXN, type Foto as FotoT } from '../../../supabase/functions/perla-reservas/sitio'
-import { Reservador, type ReglasCliente } from '../Reservador'
-import { D, Foto } from '../ui'
-import { claseBoton, cx } from '../estilos'
+import { enlaceMaps, enlaceWhatsApp, hayWhatsApp, sitio, texto, formatoMXN, type Foto as FotoT } from '../../supabase/functions/perla-reservas/sitio'
+import { Reservador, type ReglasCliente } from './Reservador'
+import { D, Foto } from './ui'
+import { claseBoton, cx } from './estilos'
 
 const t = sitio.textos
 const reglas: ReglasCliente = {
@@ -133,8 +131,8 @@ function Habitaciones() {
 
         <div className="grid w-full max-w-[1100px] gap-12 md:grid-cols-2 md:gap-8 lg:gap-14">
           {sitio.habitaciones.map((h) => (
-            <article key={h.id} aria-labelledby={`n-${h.id}`} className="flex flex-col items-center gap-5 text-center">
-              <Foto foto={h.foto} className="aspect-[3/4] w-full" />
+            <article key={h.id} aria-labelledby={`n-${h.id}`} className="flex flex-col items-center gap-5 border-[1.5px] border-noche px-6 py-12 text-center lg:px-10 lg:py-16">
+              {h.foto && <Foto foto={h.foto} className="aspect-[3/4] w-full" />}
               <p className="etiqueta">{h.numero}</p>
               <h3 id={`n-${h.id}`} className="titular-m"><D v={h.nombre} /></h3>
               <p className="mono-cuerpo max-w-[420px]">{h.detalles.join(' · ')}</p>
@@ -267,6 +265,8 @@ function Llegar() {
 function Cierre() {
   const d = sitio.direccion
   const c = sitio.contacto
+  const ig = texto(c.instagram)
+  const correo = texto(c.correo)
   return (
     <>
       <section id="reservar" aria-labelledby="reservar-titulo" className="bg-noche text-arena">
@@ -279,9 +279,11 @@ function Cierre() {
             ))}
           </ol>
           <a href="#habitaciones" className={claseBoton('claro')}>{t.reservar.boton}</a>
-          <Liga claro href={enlaceWhatsApp('Hola, tengo una pregunta sobre Perla Escondida.')} target="_blank" rel="noopener noreferrer">
-            ¿Dudas? WhatsApp <D v={c.whatsappVisible} />
-          </Liga>
+          {hayWhatsApp() && (
+            <Liga claro href={enlaceWhatsApp('Hola, tengo una pregunta sobre Perla Escondida.')} target="_blank" rel="noopener noreferrer">
+              ¿Dudas? WhatsApp <D v={c.whatsappVisible} />
+            </Liga>
+          )}
         </div>
       </section>
       <footer className="bg-caqui">
@@ -289,26 +291,20 @@ function Cierre() {
           <img src="/perla-marca/logo-centrado.svg" alt={sitio.nombre} width={190} height={73.56} className="h-[58px] w-[150px]" />
           <p className="script-l text-[40px]">{sitio.lema}</p>
           <p className="mono-nota">{d.calle}, {d.colonia}, {d.ciudad}, {d.estado}</p>
-          <p className="mono-nota flex flex-wrap justify-center gap-x-2">
-            <a className="underline-offset-4 hover:underline" href={`https://instagram.com/${texto(c.instagram)}`} target="_blank" rel="noopener noreferrer">@<D v={c.instagram} /></a>
-            <span aria-hidden="true">·</span>
-            <a className="underline-offset-4 hover:underline" href={`mailto:${texto(c.correo)}`}><D v={c.correo} /></a>
-          </p>
+          {(ig || correo) && (
+            <p className="mono-nota flex flex-wrap justify-center gap-x-2">
+              {ig && <a className="underline-offset-4 hover:underline" href={`https://instagram.com/${ig}`} target="_blank" rel="noopener noreferrer">@{ig}</a>}
+              {ig && correo && <span aria-hidden="true">·</span>}
+              {correo && <a className="underline-offset-4 hover:underline" href={`mailto:${correo}`}>{correo}</a>}
+            </p>
+          )}
         </div>
       </footer>
     </>
   )
 }
 
-export function Nuevo() {
-  useEffect(() => {
-    // Propuesta: que no la indexen mientras no sea la versión oficial.
-    const m = document.createElement('meta')
-    m.name = 'robots'
-    m.content = 'noindex'
-    document.head.appendChild(m)
-    return () => m.remove()
-  }, [])
+export function Landing() {
   return (
     <>
       <Encabezado />

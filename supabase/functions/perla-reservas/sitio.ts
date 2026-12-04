@@ -49,7 +49,8 @@ export type Habitacion = {
   /** Tarifa por noche en pesos mexicanos (MXN). La cobra el servidor. */
   tarifaMXN: number
   maxHuespedes: number
-  foto: Foto
+  /** Opcional: mientras no haya foto, la tarjeta del cuarto va sin imagen. */
+  foto?: Foto
 }
 
 export const sitio = {
@@ -72,7 +73,7 @@ export const sitio = {
     colonia: 'Centro Histórico',
     ciudad: 'Mazatlán',
     estado: 'Sinaloa',
-    cp: pendiente('82000') as Dato,
+    cp: '82000' as Dato,
     pais: 'MX',
     /** Coordenadas aproximadas para datos estructurados. Ajusta si hace falta. */
     geo: { lat: 23.1999, lng: -106.4224 },
@@ -80,18 +81,22 @@ export const sitio = {
     consultaMaps: 'Constitución 215, Centro Histórico, Mazatlán, Sinaloa',
     /** Referencias de distancia (sección Cómo llegar). */
     referencias: [
-      pendiente('A 5 min caminando de la Plazuela Machado'),
-      pendiente('A 10 min caminando del malecón'),
-      pendiente('A 30 min en auto del aeropuerto'),
+      'A 5 min caminando de la Plazuela Machado',
+      'A 10 min caminando del malecón',
+      'A 30 min en auto del aeropuerto',
     ] as Dato[],
   },
 
   contacto: {
-    /** Solo dígitos con lada de país, para el enlace wa.me */
-    whatsapp: pendiente('526690000000') as Dato,
-    whatsappVisible: pendiente('+52 669 000 0000') as Dato,
-    correo: pendiente('hola@perlaescondida.mx') as Dato,
-    instagram: pendiente('perlaescondida') as Dato,
+    // Déjalo vacío ('') mientras no tengas el dato real: el sitio y los
+    // correos esconden el enlace en vez de mostrar uno falso.
+    /** Solo dígitos con lada de país, para el enlace wa.me (ej. '526691234567') */
+    whatsapp: '' as Dato,
+    /** Como se lee en el sitio (ej. '+52 669 123 4567') */
+    whatsappVisible: '' as Dato,
+    correo: '' as Dato,
+    /** Usuario de Instagram, sin @ */
+    instagram: '' as Dato,
   },
 
   estancia: {
@@ -103,10 +108,8 @@ export const sitio = {
       'Toallas y blancos',
       'Agua y café',
     ] as Dato[],
-    cancelacion: pendiente(
-      'Reembolso completo si cancelas 7 días o más antes de tu llegada. Después de eso no hay reembolso.',
-    ) as Dato,
-    impuestos: pendiente('Precios en MXN con impuestos incluidos (IVA e ISH).') as Dato,
+    cancelacion: 'Reembolso completo si cancelas 7 días o más antes de tu llegada. Después de eso no hay reembolso.' as Dato,
+    impuestos: 'Precios en MXN con impuestos incluidos (IVA e ISH).' as Dato,
     /** Reglas del calendario. */
     nochesMinimas: 1,
     nochesMaximas: 30,
@@ -119,26 +122,20 @@ export const sitio = {
     {
       id: 'privada',
       numero: 'Habitación 01',
-      nombre: pendiente('Cuarto Perla'),
+      nombre: 'Cuarto Perla',
       detalles: ['Una cama matrimonial', 'Baño privado', 'Hasta 2 personas'],
       extras: 'Aire acondicionado · Wifi',
       tarifaMXN: 1600,
       maxHuespedes: 2,
-      foto: {
-        src: 'habitacion-privada',
-        alt: 'Recámara con cama matrimonial, cabecera de lino, lámparas de palma y escritorio',
-        etiqueta: 'Foto · habitación con baño privado',
-      },
     },
     {
       id: 'doble',
       numero: 'Habitación 02',
-      nombre: pendiente('Cuarto Concha'),
+      nombre: 'Cuarto Concha',
       detalles: ['Dos camas matrimoniales', 'Baño externo compartido con las áreas comunes', 'Hasta 4 personas'],
       extras: 'Aire acondicionado · Wifi',
       tarifaMXN: 1400,
       maxHuespedes: 4,
-      foto: { src: 'habitacion-doble', alt: 'Habitación doble con dos camas matrimoniales', etiqueta: 'Foto · habitación doble' },
     },
   ] satisfies Habitacion[] as Habitacion[],
 
@@ -188,7 +185,7 @@ export const sitio = {
         nombre: 'Doña Concha',
         subtitulo: 'Cocina económica tradicional sinaloense',
         texto: 'Desayunos y comidas del día, como en casa. El menú cambia diario.',
-        horario: pendiente('Lunes a sábado · 8:00 a 17:00') as Dato,
+        horario: 'Lunes a sábado · 8:00 a 17:00' as Dato,
         foto: { src: 'comedor', alt: 'Mesa larga con sillas tejidas frente a la barra', etiqueta: 'Foto · plato del día' } as Foto,
       },
       wellness: {
@@ -196,7 +193,7 @@ export const sitio = {
         nombre: 'Don Cacao',
         subtitulo: 'Licuados y superfoods',
         texto: 'Licuados, jugos y bowls para empezar el día o bajar el calor.',
-        horario: pendiente('Todos los días · 8:00 a 14:00') as Dato,
+        horario: 'Todos los días · 8:00 a 14:00' as Dato,
         foto: { src: 'wellness', alt: 'Huéspedes y vecinos en la barra de Don Cacao, con la mesa larga y café servido', etiqueta: 'Foto · Don Cacao' } as Foto,
       },
     },
@@ -217,7 +214,11 @@ export const sitio = {
 export const habitacionPorId = (id: string): Habitacion | undefined =>
   sitio.habitaciones.find((h) => h.id === id)
 
+export const hayWhatsApp = () => texto(sitio.contacto.whatsapp).replace(/\D/g, '').length >= 10
+
+/** Enlace wa.me, o '' si todavía no hay número (quien lo usa esconde el botón). */
 export const enlaceWhatsApp = (mensaje?: string) => {
+  if (!hayWhatsApp()) return ''
   const num = texto(sitio.contacto.whatsapp).replace(/\D/g, '')
   return `https://wa.me/${num}${mensaje ? `?text=${encodeURIComponent(mensaje)}` : ''}`
 }

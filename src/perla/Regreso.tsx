@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { enlaceMaps, enlaceWhatsApp, sitio, texto, formatoMXN } from '../../supabase/functions/perla-reservas/sitio'
+import { enlaceMaps, enlaceWhatsApp, hayWhatsApp, sitio, texto, formatoMXN } from '../../supabase/functions/perla-reservas/sitio'
 import { fechaCorta, nombreDia, nombreMes } from '../../supabase/functions/perla-reservas/fechas'
 import { claseBoton, cx } from './estilos'
 import { Foto } from './ui'
@@ -94,8 +94,8 @@ function Dia({ titulo, fecha, hora }: { titulo: string; fecha: string; hora: str
 function Boleto({ r }: { r: ReservaPublica }) {
   const [copiado, setCopiado] = useState(false)
   const hab = sitio.habitaciones.find((h) => texto(h.nombre) === r.habitacion)
-  // La doble todavía no tiene foto: se usa la de la casa.
-  const foto = hab?.id === 'privada' ? hab.foto : sitio.textos.hero.foto
+  // Mientras el cuarto no tenga foto, se usa la de la casa.
+  const foto = hab?.foto ?? sitio.textos.hero.foto
   const copiar = () =>
     navigator.clipboard?.writeText(r.codigo).then(() => {
       setCopiado(true)
@@ -197,11 +197,18 @@ export function Exito() {
         <Sello>Reserva</Sello>
         <h1 className="titular-l max-w-[760px]">Estamos confirmando tu pago</h1>
         <p className="mono-lead max-w-[640px]">
-          Si ya pagaste, en unos minutos te llega un correo con tu código. Si no llega, escríbenos por WhatsApp y lo revisamos.
+          Si ya pagaste, en unos minutos te llega un correo con tu código.
+          {hayWhatsApp() ? ' Si no llega, escríbenos por WhatsApp y lo revisamos.' : ' Revisa también tu carpeta de correo no deseado.'}
         </p>
-        <a className={claseBoton('claro')} href={enlaceWhatsApp('Hola, acabo de pagar una reserva en Perla Escondida.')}>
-          Escribir por WhatsApp
-        </a>
+        {hayWhatsApp() ? (
+          <a className={claseBoton('claro')} href={enlaceWhatsApp('Hola, acabo de pagar una reserva en Perla Escondida.')}>
+            Escribir por WhatsApp
+          </a>
+        ) : (
+          <a className={claseBoton('claro')} href="/perla">
+            Volver al inicio
+          </a>
+        )}
       </Marco>
     )
   }
@@ -215,9 +222,11 @@ export function Exito() {
           Mientras pagabas, alguien más tomó esas fechas. No te preocupes: ya avisamos al hotel y te contactamos hoy para reubicarte o
           reembolsarte completo.
         </p>
-        <a className={claseBoton('claro')} href={enlaceWhatsApp(`Hola, tengo la reserva ${reserva.codigo} y las fechas se ocuparon.`)}>
-          Escribir por WhatsApp
-        </a>
+        {hayWhatsApp() && (
+          <a className={claseBoton('claro')} href={enlaceWhatsApp(`Hola, tengo la reserva ${reserva.codigo} y las fechas se ocuparon.`)}>
+            Escribir por WhatsApp
+          </a>
+        )}
       </Marco>
     )
   }
@@ -242,13 +251,15 @@ export function Exito() {
         <a className={claseBoton('secundario', BOTON_BORDE)} href={enlaceCalendario(reserva)} download={`perla-escondida-${reserva.codigo}.ics`}>
           Agregar al calendario
         </a>
-        <a className={claseBoton('secundario', BOTON_BORDE)} href={enlaceWhatsApp(`Hola, tengo la reserva ${reserva.codigo}.`)}>
-          Escribir por WhatsApp
-        </a>
+        {hayWhatsApp() && (
+          <a className={claseBoton('secundario', BOTON_BORDE)} href={enlaceWhatsApp(`Hola, tengo la reserva ${reserva.codigo}.`)}>
+            Escribir por WhatsApp
+          </a>
+        )}
       </div>
-      <p className="mono-nota max-w-[520px] opacity-70">
-        ¿Llegas tarde o necesitas algo? Escríbenos con tu código y lo resolvemos.
-      </p>
+      {hayWhatsApp() && (
+        <p className="mono-nota max-w-[520px] opacity-70">¿Llegas tarde o necesitas algo? Escríbenos con tu código y lo resolvemos.</p>
+      )}
     </Marco>
   )
 }
