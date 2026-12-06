@@ -138,7 +138,7 @@ export function Pedido({ menu, lineas, cambiar, vaciar, irMenu, irRecibido }: {
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex min-w-0 flex-col gap-[2px]">
                       <h2 className="m-0 font-titulo text-[18px] font-normal text-rojo uppercase">{p.nombre}</h2>
-                      <p className="m-0 text-[13px] text-cafe">Paquete para 10 personas</p>
+                      <p className="m-0 text-[13px] text-cafe">Paquete para 10 personas · <strong className={p.horas_anticipacion > 24 ? 'text-rojo' : 'text-azul'}>pídelo {p.horas_anticipacion} h antes</strong></p>
                     </div>
                     <p className="m-0 font-titulo text-[20px] whitespace-nowrap text-azul">{pesos(p.precio_centavos * l.cantidad)}</p>
                   </div>

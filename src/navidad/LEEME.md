@@ -5,7 +5,7 @@ Sitio público para pedir los paquetes navideños. No es el punto de venta (`src
 - **Pantallas:** `Menu.tsx` (`/navidad`), `Pedido.tsx` (`/navidad/pedido`), `Recibido.tsx` (`/navidad/p/<token>`).
 - **Datos:** todo sale de la edge function `supabase/functions/concha-navidad` (tablas `navidad_*`, esquema en `supabase/navidad_schema.sql`). Precios, total y anticipo se calculan en el servidor.
 - **Panel privado:** HOG APP → «Doña Concha · Navidad» (`src/screens/NavidadAdmin.tsx`). Ahí se cambian paquetes, precios, guarniciones, agotados, fechas, horario, tope por día y anticipo, sin tocar código.
-- **Fotos:** pega la URL en «Menú y precios → Foto (URL)». Sin URL sale el recuadro «FOTO: …».
+- **Fotos:** las de casa viven en `public/navidad/<id>.jpg` (y `portada.jpg` para el escritorio). Una URL en «Menú y precios → Foto (URL)» las reemplaza.
 - **Teléfono y dirección:** constantes al inicio de `datos.ts`.
 
 ## Secretos de la función (Supabase → Edge Functions → Secrets)

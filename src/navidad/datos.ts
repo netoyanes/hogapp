@@ -74,3 +74,12 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 
 /** Hora de Mazatlán ahora: la del servidor al cargar más lo que lleva abierta la página. */
 export const reloj = (ahoraServidor: string, t0: number) => iso(ms(ahoraServidor) + Date.now() - t0)
+
+/** Fotos de casa por paquete. Las pisa la URL que se ponga en HOG APP (foto_url). */
+const FOTOS: Record<string, string> = {
+  lasana: '/navidad/lasana.jpg',
+  'pollo-coreano': '/navidad/pollo-coreano.jpg',
+  'pechuga-rellena': '/navidad/pechuga-rellena.jpg',
+  'short-rib': '/navidad/short-rib.jpg',
+}
+export const fotoDe = (p: Paquete): string | null => p.foto_url || FOTOS[p.id] || null
