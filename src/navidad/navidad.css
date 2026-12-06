@@ -1,0 +1,53 @@
+/* Doña Concha · menú navideño (/navidad). Tokens del archivo de Figma:
+   bg/canvas, bg/card, text/primary, text/price, text/secondary. */
+@import 'tailwindcss' source(none);
+@source './';
+@import '@fontsource/archivo-black/400.css';
+@import '@fontsource/public-sans/400.css';
+@import '@fontsource/public-sans/600.css';
+@import '@fontsource/public-sans/700.css';
+@import '@fontsource/public-sans/900.css';
+@import '@fontsource/pinyon-script/400.css';
+
+@theme {
+  --color-canvas: #f9ca18;
+  --color-card: #fff6d1;
+  --color-rojo: #ef3334;
+  --color-azul: #2f4aa6;
+  --color-cafe: #7c673d;
+  --font-titulo: 'Archivo Black', system-ui, sans-serif;
+  --font-texto: 'Public Sans', system-ui, sans-serif;
+  --font-tia: 'Pinyon Script', cursive;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; background: var(--color-canvas); color: var(--color-rojo); font-family: var(--font-texto); line-height: normal; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 3px solid var(--color-azul); outline-offset: 2px; }
+}
+
+@layer components {
+  .contenedor { width: 100%; max-width: 1440px; margin-inline: auto; padding-inline: 20px; }
+  @media (min-width: 1024px) { .contenedor { padding-inline: 80px; } }
+
+  /* POS / Chip (191:157) y Chip seleccionado (191:159) */
+  .chip { display: inline-flex; align-items: center; justify-content: center; background: var(--color-card); border: 1.5px solid var(--color-rojo); border-radius: 999px; padding: 9px 14px; font-weight: 700; font-size: 13px; color: var(--color-rojo); white-space: nowrap; text-decoration: none; }
+  .chip-on { background: var(--color-azul); border-color: var(--color-azul); color: var(--color-card); }
+  .chip:disabled, .chip-apagado { opacity: .45; }
+
+  .seccion { font-family: var(--font-titulo); font-weight: 400; font-size: 16px; letter-spacing: 1.28px; color: var(--color-rojo); margin: 0; }
+  .etq { font-weight: 900; font-size: 11px; letter-spacing: .88px; color: var(--color-cafe); text-transform: uppercase; }
+  .campo { position: relative; display: flex; align-items: flex-start; width: 100%; background: var(--color-card); border: 1.5px solid var(--color-rojo); border-radius: 14px; padding: 14px 16px; font-size: 15px; font-weight: 600; color: var(--color-rojo); font-family: var(--font-texto); line-height: normal; }
+  .campo::placeholder { color: var(--color-cafe); opacity: .7; font-weight: 400; }
+  .campo:focus-within { outline: 3px solid var(--color-azul); outline-offset: 2px; }
+  .boton { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; font-weight: 700; color: var(--color-card); text-decoration: none; white-space: nowrap; }
+  .boton:disabled { opacity: .6; }
+  .error { font-weight: 700; font-size: 13px; color: var(--color-rojo); margin: 0; }
+}
+
+/* El pie siempre al fondo, aunque la pantalla tenga poco contenido. */
+#root { display: flex; min-height: 100dvh; flex-direction: column; }
+#root > main { flex: 1 0 auto; }
