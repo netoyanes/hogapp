@@ -18,7 +18,8 @@ export default defineConfig({
       // cenote.html es la misma app con las metas de Cenote para el preview
       // del link compartido (ver el comentario en ese archivo). Igual ronqueo.html.
       // perla.html es otra app: el landing público de Perla Escondida.
-      input: { main: 'index.html', cenote: 'cenote.html', ronqueo: 'ronqueo.html', perla: 'perla.html' },
+      // navidad.html también: el menú navideño de Doña Concha.
+      input: { main: 'index.html', cenote: 'cenote.html', ronqueo: 'ronqueo.html', perla: 'perla.html', navidad: 'navidad.html' },
     },
   },
 })

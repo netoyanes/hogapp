@@ -53,11 +53,32 @@
       "destination": "/perla.html"
     },
     {
+      "source": "/navidad",
+      "destination": "/navidad.html"
+    },
+    {
+      "source": "/navidad/pedido",
+      "destination": "/navidad.html"
+    },
+    {
+      "source": "/navidad/p/:token",
+      "destination": "/navidad.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
   ],
   "headers": [
+    {
+      "source": "/navidad/p/:token",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
     {
       "source": "/perla/reserva/:paso",
       "headers": [

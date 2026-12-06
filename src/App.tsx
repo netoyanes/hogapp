@@ -16,6 +16,7 @@ import { PianoBar } from './screens/PianoBar'
 import { Obras } from './screens/Obras'
 import { RonqueoAdmin } from './screens/RonqueoAdmin'
 import { PerlaAdmin } from './screens/PerlaAdmin'
+import { NavidadAdmin } from './screens/NavidadAdmin'
 import { ObraPortal } from './screens/ObraPortal'
 import { Finanzas } from './screens/Finanzas'
 import { Aperturas } from './screens/Aperturas'
@@ -385,6 +386,12 @@ export default function App() {
         return role === 'MASTER' || role === 'DEV' || userApps?.has('ronqueo')
           ? <RonqueoAdmin />
           : <EmptyState icon="🔒" title="Sin acceso" description="Ronqueo se asigna por usuario en Usuarios." />
+      case 'navidad':
+        // Pedidos del menú navideño de Doña Concha (/navidad). La policy
+        // (fn_navidad_staff) lo vuelve a verificar en la base.
+        return role === 'MASTER' || role === 'DEV' || userApps?.has('navidad')
+          ? <NavidadAdmin />
+          : <EmptyState icon="🔒" title="Sin acceso" description="Doña Concha · Navidad se asigna por usuario en Usuarios." />
       case 'perla':
         // Reservas del hotel Perla Escondida (landing en perla/). La policy
         // (fn_perla_staff) lo vuelve a verificar en la base.

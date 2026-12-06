@@ -39,6 +39,7 @@ export const STR = {
     obras: 'Obras',
     ronqueo: 'Ronqueo',
     perla: 'Perla Escondida',
+    navidad: 'Doña Concha · Navidad',
     tasks: 'Tareas',
     crm: 'Comercial',
     reservations: 'Reservas',
