@@ -1,23 +1,29 @@
 // 1 · Menú navideño (móvil 242:157, escritorio 242:651).
-import { LOCAL, TEL_HREF, TELEFONO, cx, pesos, type MenuDatos, type Paquete } from './datos'
+import { LOCAL, TEL_HREF, TELEFONO, cx, fotoDe, pesos, type MenuDatos, type Paquete } from './datos'
 import { Encabezado, Pie } from './partes'
 
 function Tarjeta({ p, agregar }: { p: Paquete; agregar: () => void }) {
+  const foto = fotoDe(p)
   return (
     <article className={cx('flex flex-col overflow-clip rounded-[22px] border-2 border-rojo bg-card', p.agotado && 'opacity-60')}>
-      {/* Foto del platillo: se pone desde HOG APP (foto_url). Mientras, va el relleno. */}
-      {p.foto_url ? (
-        <img src={p.foto_url} alt={p.nombre} loading="lazy" className="h-[170px] w-full object-cover" />
-      ) : (
-        <div className="flex h-[170px] w-full items-center justify-center bg-[rgba(125,102,61,0.22)]">
-          <p className="m-0 text-[11px] font-black tracking-[0.88px] text-cafe uppercase">Foto: {p.nombre}</p>
-        </div>
-      )}
+      {/* Foto del platillo: la de casa o la que se ponga en HOG APP (foto_url). */}
+      <div className="relative">
+        {foto ? (
+          <img src={foto} alt={p.nombre} loading="lazy" className="block h-[170px] w-full object-cover" />
+        ) : (
+          <div className="flex h-[170px] w-full items-center justify-center bg-[rgba(125,102,61,0.22)]">
+            <p className="m-0 text-[11px] font-black tracking-[0.88px] text-cafe uppercase">Foto: {p.nombre}</p>
+          </div>
+        )}
+        {/* Anticipación a la vista: azul lo normal, rojo lo que pide más tiempo. */}
+        <p className={cx('absolute top-[12px] left-[12px] m-0 rounded-full px-[12px] py-[6px] text-[11px] font-black tracking-[0.6px] text-white uppercase shadow-[0_2px_6px_rgba(0,0,0,0.25)]', p.horas_anticipacion > 24 ? 'bg-rojo' : 'bg-azul')}>
+          Pídelo {p.horas_anticipacion} h antes
+        </p>
+      </div>
       <div className="flex flex-1 flex-col gap-[6px] px-[18px] py-[16px]">
         <h3 className="m-0 font-titulo text-[20px] font-normal text-rojo uppercase">{p.nombre}</h3>
         <p className="m-0 text-[14px] text-cafe">
           {p.descripcion}
-          {p.horas_anticipacion > 24 && <> Se pide con {p.horas_anticipacion} horas de anticipación.</>}
         </p>
         <div className="mt-auto flex items-center justify-between pt-[6px]">
           <div className="flex flex-col">
@@ -71,10 +77,8 @@ export function Menu({ menu, error, n, agregar, irPedido, alInicio }: {
               <a href={TEL_HREF} className="hidden text-[16px] font-bold whitespace-nowrap text-azul no-underline hover:underline lg:block">o llama al {TELEFONO}</a>
             </div>
           </div>
-          {/* Foto principal: cambia este bloque por la foto de la mesa navideña. */}
-          <div className="hidden h-[400px] w-[560px] shrink items-center justify-center rounded-[32px] border-[3px] border-rojo bg-[rgba(125,102,61,0.22)] lg:flex">
-            <p className="m-0 text-[13px] font-black tracking-[1.04px] text-cafe">FOTO DE LA MESA NAVIDEÑA</p>
-          </div>
+          {/* Foto principal: cambia public/navidad/portada.jpg por la de la mesa navideña. */}
+          <img src="/navidad/portada.jpg" alt="" className="hidden h-[400px] w-[560px] shrink rounded-[32px] border-[3px] border-rojo object-cover lg:block" />
         </section>
 
         <section id="paquetes" aria-labelledby="t-paquetes" className="contenedor flex scroll-mt-4 flex-col gap-[16px] py-[10px] lg:gap-[20px] lg:py-[30px]">
