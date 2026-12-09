@@ -83,7 +83,7 @@ type Pedido = {
 type Pago = { id: string; pedido_id: string; concepto: string; centavos: number; estado: string; checkout_id: string | null; created_at: string }
 
 function baseSitio(req: Request): string {
-  const conf = (env('CONCHA_SITE_URL') || env('PERLA_SITE_URL') || env('PUBLIC_SITE_URL') || 'https://hogapp-smoky.vercel.app').replace(/\/+$/, '')
+  const conf = (env('CONCHA_SITE_URL') || 'https://donaconcha.hog-group.com').replace(/\/+$/, '')
   const o = req.headers.get('origin') ?? ''
   return o === conf || /^https:\/\/hogapp-[a-z0-9-]+\.vercel\.app$/.test(o) || /^http:\/\/localhost:\d+$/.test(o) ? o : conf
 }
