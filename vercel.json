@@ -73,6 +73,10 @@
       "destination": "/perla.html"
     },
     {
+      "source": "/donaconcha",
+      "destination": "/donaconcha.html"
+    },
+    {
       "source": "/navidad",
       "destination": "/navidad.html"
     },

@@ -1,0 +1,33 @@
+// Compendio de menús de Doña Concha que sale al final del landing (/donaconcha).
+// Para agregar uno, copia un bloque. `enlace` es opcional: sin él la tarjeta
+// solo informa. `vigente: false` lo manda a «Menús anteriores».
+export type MenuFicha = {
+  id: string
+  nombre: string
+  cuando: string
+  texto: string
+  platillos?: string[]
+  foto?: string
+  enlace?: { href: string; texto: string }
+  vigente: boolean
+}
+
+export const MENUS: MenuFicha[] = [
+  {
+    id: 'navidad-2026',
+    nombre: 'Menú navideño',
+    cuando: 'Navidad 2026 · sobre pedido',
+    texto: 'Paquetes para 10 personas, para tu posada, cena o evento. Los pides en línea y pasas por ellos.',
+    platillos: ['Lasaña', 'Pollo coreano', 'Pechuga rellena', 'Short rib glaseado'],
+    foto: '/navidad/short-rib.jpg',
+    enlace: { href: '/navidad', texto: 'Ver y pedir' },
+    vigente: true,
+  },
+  {
+    id: 'comida-del-dia',
+    nombre: 'Comida del día',
+    cuando: 'Todos los días que abrimos',
+    texto: 'Desayunos y comidas como en casa. El menú cambia diario: pregunta por el de hoy.',
+    vigente: true,
+  },
+]
