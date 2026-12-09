@@ -19,7 +19,7 @@ export default defineConfig({
       // del link compartido (ver el comentario en ese archivo). Igual ronqueo.html.
       // perla.html es otra app: el landing público de Perla Escondida.
       // navidad.html también: el menú navideño de Doña Concha.
-      input: { main: 'index.html', cenote: 'cenote.html', ronqueo: 'ronqueo.html', perla: 'perla.html', navidad: 'navidad.html' },
+      input: { main: 'index.html', cenote: 'cenote.html', ronqueo: 'ronqueo.html', perla: 'perla.html', navidad: 'navidad.html', donaconcha: 'donaconcha.html' },
     },
   },
 })
