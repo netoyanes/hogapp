@@ -88,7 +88,7 @@ Deno.serve(async (req: Request) => {
     const { data: settings } = await supabaseAdmin.from('app_settings').select('key, value')
       .in('key', ['wa_confirm_template', 'app_public_url'])
     const settingsMap = Object.fromEntries((settings ?? []).map((s: { key: string; value: string }) => [s.key, s.value]))
-    const link = `${settingsMap.app_public_url ?? 'https://hogapp-smoky.vercel.app'}/?mireserva=${token}`
+    const link = `${settingsMap.app_public_url || 'https://app.hog-group.com'}/?mireserva=${token}`
 
     const marcarEnviada = () => supabaseAdmin.from('reservations').update({ confirm_sent_at: new Date().toISOString() }).eq('id', res.id)
 

@@ -1,6 +1,6 @@
 # Perla Escondida · landing público
 
-Vive en **https://hogapp-smoky.vercel.app/perla**, dentro del mismo deploy de HOG APP
+Vive en **https://app.hog-group.com/perla**, dentro del mismo deploy de HOG APP
 pero como app aparte (`perla.html` → `src/perla/main.tsx`). No carga nada de HOG APP.
 Las reservas se ven y se gestionan en **HOG APP → Perla Escondida**.
 
@@ -46,7 +46,7 @@ Los pagos van con **BanxPay** (tarjeta, MXN). Documentación: https://empresas-s
 | `PERLA_BANXPAY_SECRET_KEY` | Llave secreta de BanxPay (Empresas → Desarrolladores). `sk_test_bx_…` para pruebas, `sk_live_bx_…` en producción. Sin ella el landing pide escribir por WhatsApp. |
 | `PERLA_BANXPAY_WEBHOOK_SECRET` | `whsec_bx_…` que BanxPay muestra una sola vez al guardar la dirección de avisos (abajo). |
 | `PERLA_PAGOS_MODO_LIVE` | Ponlo en `1` solo cuando quieras cobrar de verdad con una llave `sk_live_bx_…`. Sin él, una llave live **no cobra**. |
-| `PERLA_SITE_URL` | Opcional. Base del sitio (`https://hogapp-smoky.vercel.app`). |
+| `PERLA_SITE_URL` | Opcional. Base del sitio (`https://app.hog-group.com`). |
 | `RESEND_API_KEY` | Correos (ya existe en el proyecto). |
 | `PERLA_FROM_EMAIL` | Remitente verificado en Resend. Si falta, usa `FROM_EMAIL`. |
 | `PERLA_HOTEL_EMAIL` | A quién avisar de cada reserva pagada. |

@@ -104,7 +104,7 @@ type Reserva = {
 // Orígenes válidos para success_url/cancel_url: el sitio configurado, previews de
 // Vercel del mismo proyecto y local. Si no, el sitio configurado.
 function baseSitio(req: Request): string {
-  const conf = (env('PERLA_SITE_URL') || env('PUBLIC_SITE_URL') || 'https://hogapp-smoky.vercel.app').replace(/\/+$/, '')
+  const conf = (env('PERLA_SITE_URL') || env('PUBLIC_SITE_URL') || 'https://app.hog-group.com').replace(/\/+$/, '')
   const origen = req.headers.get('origin') ?? ''
   if (origen === conf || /^https:\/\/hogapp-[a-z0-9-]+\.vercel\.app$/.test(origen) || /^http:\/\/localhost:\d+$/.test(origen)) return origen
   return conf

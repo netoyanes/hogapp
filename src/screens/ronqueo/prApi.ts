@@ -27,7 +27,7 @@ export async function pr<T>(body: Record<string, unknown>): Promise<T> {
 }
 
 export const FIRMAS = ['neto', 'norbert', 'bárbara', 'bruma records'] as const
-export const LINK_COMPRA = 'https://hogapp-smoky.vercel.app/ronqueo'
+export const LINK_COMPRA = 'https://app.hog-group.com/ronqueo'
 
 /** Mensaje para pegar en WhatsApp (copy acordado; en minúsculas). */
 export function mensajeWhatsapp(inv: Pick<Invitacion, 'tipo' | 'nombre' | 'codigo'>) {
