@@ -38,6 +38,8 @@ export const STR = {
     pianobar: 'Piano Nights',
     obras: 'Obras',
     ronqueo: 'Ronqueo',
+    perla: 'Perla Escondida',
+    navidad: 'Doña Concha · Navidad',
     concha: 'Doña Concha',
     tasks: 'Tareas',
     crm: 'Comercial',

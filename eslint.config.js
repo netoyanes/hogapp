@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'perla']), // perla/ es otro proyecto (Next.js) con su propia config
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

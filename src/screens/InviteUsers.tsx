@@ -56,6 +56,8 @@ const APP_CATALOG: { id: string; label: string }[] = [
   { id: 'activity',   label: 'Actividad' },
   { id: 'templates',  label: 'Plantillas' },
   { id: 'pianobar',   label: 'Piano Nights' },
+  { id: 'perla',      label: 'Perla Escondida' },
+  { id: 'navidad',    label: 'Doña Concha · Navidad' },
 ]
 
 interface Invitation {
