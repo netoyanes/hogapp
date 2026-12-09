@@ -45,6 +45,26 @@
       "destination": "/cenote.html"
     },
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "perlaescondida.hog-group.com"
+        }
+      ],
+      "destination": "/perla.html"
+    },
+    {
+      "source": "/reserva/:paso",
+      "has": [
+        {
+          "type": "host",
+          "value": "perlaescondida.hog-group.com"
+        }
+      ],
+      "destination": "/perla.html"
+    },
+    {
       "source": "/perla",
       "destination": "/perla.html"
     },
@@ -63,6 +83,16 @@
     {
       "source": "/navidad/p/:token",
       "destination": "/navidad.html"
+    },
+    {
+      "source": "/((?!perla|assets/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "perlaescondida.hog-group.com"
+        }
+      ],
+      "destination": "/perla.html"
     },
     {
       "source": "/(.*)",

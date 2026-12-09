@@ -135,3 +135,24 @@ insert into public.navidad_guarniciones (id, nombre, corto, orden) values
   ('macarrones', 'Macarrones con queso', 'Macarrones', 2),
   ('col', 'Ensalada de col', 'Ensalada de col', 3)
 on conflict do nothing;
+
+-- migración: navidad_transferencia_y_correo
+alter table public.navidad_pedidos drop constraint if exists navidad_pedidos_forma_anticipo_check;
+alter table public.navidad_pedidos add constraint navidad_pedidos_forma_anticipo_check check (forma_anticipo in ('tarjeta', 'efectivo', 'transferencia'));
+alter table public.navidad_pagos drop constraint if exists navidad_pagos_metodo_check;
+alter table public.navidad_pagos add constraint navidad_pagos_metodo_check check (metodo in ('tarjeta', 'efectivo', 'transferencia'));
+
+alter table public.navidad_ajustes
+  add column if not exists spei_banco text,
+  add column if not exists spei_titular text,
+  add column if not exists spei_clabe text check (spei_clabe is null or spei_clabe ~ '^\d{18}$'),
+  add column if not exists correo_pedidos text,
+  add column if not exists tarjeta_activa boolean not null default false;
+-- Los datos del banco y el correo se llenan desde HOG APP → Fechas y ajustes.
+
+drop policy if exists navidad_pagos_staff_ins on public.navidad_pagos;
+create policy navidad_pagos_staff_ins on public.navidad_pagos for insert to authenticated
+  with check (fn_navidad_staff() and metodo in ('efectivo', 'transferencia') and estado = 'pagado' and checkout_id is null);
+drop policy if exists navidad_pagos_staff_upd on public.navidad_pagos;
+create policy navidad_pagos_staff_upd on public.navidad_pagos for update to authenticated
+  using (fn_navidad_staff() and metodo in ('efectivo', 'transferencia')) with check (fn_navidad_staff() and metodo in ('efectivo', 'transferencia'));

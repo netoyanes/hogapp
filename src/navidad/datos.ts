@@ -13,13 +13,14 @@ export type Guarnicion = { id: string; nombre: string; corto: string }
 export type Ajustes = {
   pedidos_abiertos: boolean; anticipo_pct: number; hora_desde: string | null; hora_hasta: string | null
   fecha_primera: string | null; fecha_ultima: string | null; fechas_cerradas: string[]; aviso: string | null
+  spei_banco?: string | null; spei_titular?: string | null; spei_clabe?: string | null
 }
 export type MenuDatos = { paquetes: Paquete[]; guarniciones: Guarnicion[]; ajustes: Ajustes; llenos: string[]; ahora: string; tarjeta: boolean }
 export type Linea = { uid: string; paquete: string; cantidad: number; guarniciones: string[] }
 export type ItemPedido = { paquete: string; nombre: string; cantidad: number; precio_centavos: number; guarniciones: string[]; guarniciones_corto: string[] }
 export type PedidoPublico = {
   folio: string; estado: string; items: ItemPedido[]; fecha: string; hora: string; nombre: string
-  total_centavos: number; anticipo_centavos: number; pagado_centavos: number; forma_anticipo: 'tarjeta' | 'efectivo'
+  total_centavos: number; anticipo_centavos: number; pagado_centavos: number; forma_anticipo: 'tarjeta' | 'efectivo' | 'transferencia'
 }
 
 export const pesos = (centavos: number) => '$' + (centavos / 100).toLocaleString('es-MX', { maximumFractionDigits: 2 })
@@ -83,3 +84,5 @@ const FOTOS: Record<string, string> = {
   'short-rib': '/navidad/short-rib.jpg',
 }
 export const fotoDe = (p: Paquete): string | null => p.foto_url || FOTOS[p.id] || null
+
+export type Spei = { banco: string | null; titular: string | null; clabe: string }
