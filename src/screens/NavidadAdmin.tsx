@@ -33,7 +33,7 @@ interface Ajustes {
   spei_banco: string | null; spei_titular: string | null; spei_clabe: string | null; correo_pedidos: string | null; tarjeta_activa?: boolean
 }
 
-const SITIO = '/navidad'
+const SITIO = 'https://donaconcha.hog-group.com/navidad'
 const FN = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/concha-navidad`
 const CLAVE = import.meta.env.VITE_SUPABASE_ANON_KEY as string
 const pesos = (c: number) => '$' + (c / 100).toLocaleString('es-MX', { maximumFractionDigits: 2 })
@@ -135,7 +135,7 @@ export function NavidadAdmin() {
 
   const mensajeCliente = (p: Pedido) => {
     const falta = Math.max(0, p.anticipo_centavos - p.pagado_centavos)
-    const t = `Hola ${p.nombre.split(' ')[0]}, soy la tía de Doña Concha. Te confirmo tu pedido ${p.folio}: ${p.items.map(i => `${i.cantidad} × ${i.nombre}`).join(', ')} para el ${larga(p.fecha)} a las ${hora12(p.hora)}. Total ${pesos(p.total_centavos)}.${falta ? ` Para apartarlo falta el anticipo de ${pesos(falta)}: ${window.location.origin}${SITIO}/p/${p.token}` : ''}`
+    const t = `Hola ${p.nombre.split(' ')[0]}, soy la tía de Doña Concha. Te confirmo tu pedido ${p.folio}: ${p.items.map(i => `${i.cantidad} × ${i.nombre}`).join(', ')} para el ${larga(p.fecha)} a las ${hora12(p.hora)}. Total ${pesos(p.total_centavos)}.${falta ? ` Para apartarlo falta el anticipo de ${pesos(falta)}: ${SITIO}/p/${p.token}` : ''}`
     return `https://wa.me/52${p.whatsapp}?text=${encodeURIComponent(t)}`
   }
 

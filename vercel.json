@@ -73,6 +73,16 @@
       "destination": "/perla.html"
     },
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "donaconcha.hog-group.com"
+        }
+      ],
+      "destination": "/donaconcha.html"
+    },
+    {
       "source": "/donaconcha",
       "destination": "/donaconcha.html"
     },
@@ -97,6 +107,16 @@
         }
       ],
       "destination": "/perla.html"
+    },
+    {
+      "source": "/((?!navidad|donaconcha|assets/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "donaconcha.hog-group.com"
+        }
+      ],
+      "destination": "/donaconcha.html"
     },
     {
       "source": "/(.*)",
