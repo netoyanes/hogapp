@@ -40,7 +40,7 @@ export const STR = {
     ronqueo: 'Ronqueo',
     perla: 'Perla Escondida',
     navidad: 'Doña Concha · Navidad',
-    concha: 'Doña Concha',
+    concha: 'Doña Concha · Reportes',
     tasks: 'Tareas',
     crm: 'Comercial',
     reservations: 'Reservas',
