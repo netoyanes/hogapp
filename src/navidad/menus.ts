@@ -12,6 +12,12 @@ export type MenuFicha = {
   vigente: boolean
 }
 
+/** Menú actual de la cocina: sale arriba en el landing. Cámbialo aquí cuando cambie. */
+export const HOY = {
+  guisos: ['Marlín ranchero', 'Pollo oriental', 'Bistec con papas'],
+  incluye: ['2 guarniciones a elegir', 'Verduras al vapor', 'Arrocito', 'Agua'],
+}
+
 export const MENUS: MenuFicha[] = [
   {
     id: 'navidad-2026',
@@ -26,8 +32,10 @@ export const MENUS: MenuFicha[] = [
   {
     id: 'comida-del-dia',
     nombre: 'Comida del día',
-    cuando: 'Todos los días que abrimos',
-    texto: 'Desayunos y comidas como en casa. El menú cambia diario: pregunta por el de hoy.',
+    cuando: 'Menú actual',
+    texto: 'Guisos del día con dos guarniciones a elegir y agua. El menú cambia diario.',
+    platillos: HOY.guisos,
+    enlace: { href: '#hoy', texto: 'Ver el de hoy' },
     vigente: true,
   },
 ]
