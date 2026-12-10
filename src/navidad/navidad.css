@@ -51,3 +51,9 @@
 /* El pie siempre al fondo, aunque la pantalla tenga poco contenido. */
 #root { display: flex; min-height: 100dvh; flex-direction: column; }
 #root > main { flex: 1 0 auto; }
+
+/* Cintillo del landing de Doña Concha: los guisos de hoy corriendo. */
+.cintillo { overflow: hidden; }
+.cintillo-pista { display: flex; width: max-content; animation: cintillo 28s linear infinite; }
+@keyframes cintillo { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .cintillo-pista { animation: none; } }

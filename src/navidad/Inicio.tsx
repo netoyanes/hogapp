@@ -5,13 +5,22 @@ import logoConcha from '../concha/assets/logo-concha.svg'
 import logoLettering from '../concha/assets/logo-lettering.svg'
 import { llamar } from './api'
 import { LOCAL, TEL_HREF, TELEFONO, WHATSAPP, fotoDe, pesos, type MenuDatos, type Paquete } from './datos'
-import { MENUS, type MenuFicha } from './menus'
+import { HOY, MENUS, type MenuFicha } from './menus'
 import { Pie } from './partes'
 
 const HORARIO = 'Lunes a sábado · 8:00 a 17:00'
 const MAPS = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Constitución 215, Centro Histórico, Mazatlán, Sinaloa')}`
 const MAPA = `https://www.google.com/maps?q=${encodeURIComponent('Constitución 215, Centro, Mazatlán, Sinaloa')}&output=embed`
 const WA = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Hola tía, ¿qué hay de comer hoy?')}`
+const WA_PEDIR = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Hola tía, quiero pedir comida. Vi que hoy hay ' + HOY.guisos.join(', ').toLowerCase() + '.')}`
+
+function IconoWA() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+      <path d="M19.05 4.91A9.82 9.82 0 0 0 12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.9-4.45 9.9-9.91 0-2.65-1.03-5.14-2.9-7.01Zm-7.01 15.24h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.25-8.23 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.82c0 4.54-3.7 8.23-8.23 8.23Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.11-.22-.17-.47-.29Z" />
+    </svg>
+  )
+}
 
 /** Logo / Doña Concha — Principal (11:2), a escala. No se modifica. */
 function Logo({ alto }: { alto: number }) {
@@ -58,6 +67,7 @@ export function Inicio() {
         <Logo alto={44} />
         <nav className="flex items-center gap-[18px]">
           <a href="#donde" className="hidden text-[14px] font-bold text-rojo no-underline lg:block">Dónde estamos</a>
+          <a href="#hoy" className="hidden text-[14px] font-bold text-rojo no-underline lg:block">Menú de hoy</a>
           <a href="#menus" className="hidden text-[14px] font-bold text-rojo no-underline lg:block">Menús</a>
           <a href="/navidad" className="boton bg-azul px-[16px] py-[9px] text-[13px]">Menú navideño</a>
         </nav>
@@ -65,16 +75,68 @@ export function Inicio() {
 
       <main>
         {/* Portada */}
-        <section className="contenedor flex flex-col items-center gap-[14px] pt-[20px] pb-[36px] text-center lg:pt-[40px] lg:pb-[56px]">
-          <Logo alto={120} />
-          <p className="m-0 font-tia text-[40px] leading-none text-rojo lg:text-[64px]">Como en casa de la tía</p>
-          <h1 className="m-0 font-titulo text-[30px] leading-[1.05] font-normal text-rojo uppercase lg:text-[56px]">Cocina económica sinaloense</h1>
-          <p className="m-0 max-w-[560px] text-[16px] font-semibold text-cafe lg:text-[18px]">
-            Desayunos y comidas del día en el Centro Histórico de Mazatlán. El menú cambia diario.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-[10px]">
-            <a href="#donde" className="boton bg-azul px-[24px] py-[14px] text-[15px]">Cómo llegar</a>
-            <a href={WA} target="_blank" rel="noopener noreferrer" className="chip px-[20px] py-[13px] text-[15px]">¿Qué hay hoy?</a>
+        <section className="relative overflow-clip">
+          <div className="contenedor flex flex-col items-center gap-[16px] pt-[18px] pb-[30px] text-center lg:flex-row lg:items-center lg:gap-[40px] lg:pt-[36px] lg:pb-[56px] lg:text-left">
+            <div className="flex flex-col items-center gap-[14px] lg:flex-1 lg:items-start">
+              <p className="m-0 -rotate-2 rounded-full bg-azul px-[14px] py-[6px] text-[11px] font-black tracking-[1px] text-card uppercase">Centro Histórico · Mazatlán</p>
+              <p className="m-0 font-tia text-[44px] leading-[0.9] text-rojo lg:text-[84px]">Como en casa de la tía</p>
+              <h1 className="m-0 font-titulo text-[46px] leading-[0.92] font-normal text-rojo uppercase lg:text-[104px]">
+                Comida <span className="text-azul">de verdad</span>
+              </h1>
+              <p className="m-0 max-w-[520px] text-[16px] font-semibold text-cafe lg:text-[19px]">
+                Cocina económica sinaloense. Guisos del día con sus guarniciones y su agua, recién hechos.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-[10px] lg:justify-start">
+                <a href={WA_PEDIR} target="_blank" rel="noopener noreferrer" className="boton gap-[8px] bg-[#1FAF54] px-[24px] py-[15px] text-[16px]"><IconoWA /> Pedir por WhatsApp</a>
+                <a href="#hoy" className="chip px-[20px] py-[14px] text-[15px]">Ver el menú de hoy</a>
+              </div>
+            </div>
+            <div className="relative mt-[8px] flex size-[270px] shrink-0 items-center justify-center lg:mt-0 lg:size-[450px]">
+              <span aria-hidden="true" className="absolute inset-0 rounded-full bg-card" />
+              <span className="relative rotate-[-4deg]"><span className="lg:hidden"><Logo alto={118} /></span><span className="hidden lg:block"><Logo alto={200} /></span></span>
+              <p className="absolute -top-[4px] -right-[6px] m-0 rotate-[8deg] rounded-[14px] bg-rojo px-[12px] py-[8px] text-center font-titulo text-[12px] leading-[1.1] text-card uppercase shadow-[0_4px_0_rgba(0,0,0,0.12)] lg:top-[14px] lg:right-[0px] lg:px-[16px] lg:py-[10px] lg:text-[16px]">
+                El menú<br />cambia diario
+              </p>
+            </div>
+          </div>
+          {/* Cintillo con los guisos de hoy */}
+          <div className="cintillo bg-azul py-[10px]" aria-hidden="true">
+            <div className="cintillo-pista">
+              {[0, 1].map((n) => (
+                <span key={n} className="flex shrink-0 items-center">
+                  {[...HOY.guisos, ...HOY.guisos].map((g, i) => (
+                    <span key={i} className="flex items-center font-titulo text-[15px] whitespace-nowrap text-card uppercase lg:text-[18px]">
+                      {g}<span className="px-[16px] text-canvas">✦</span>
+                    </span>
+                  ))}
+                </span>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Menú de hoy */}
+        <section id="hoy" aria-labelledby="t-hoy" className="contenedor flex flex-col gap-[18px] py-[36px] lg:py-[60px]">
+          <div className="flex flex-col gap-[4px]">
+            <h2 id="t-hoy" className="seccion">MENÚ ACTUAL</h2>
+            <p className="m-0 font-titulo text-[30px] leading-[1] text-rojo uppercase lg:text-[48px]">Hoy la tía hizo</p>
+          </div>
+          <ol className="m-0 grid list-none gap-[12px] p-0 lg:grid-cols-3 lg:gap-[20px]">
+            {HOY.guisos.map((g, i) => (
+              <li key={g} className="flex items-center gap-[14px] rounded-[22px] border-2 border-rojo bg-card px-[18px] py-[18px] lg:flex-col lg:items-start lg:gap-[10px] lg:px-[24px] lg:py-[26px]">
+                <span className="flex size-[42px] shrink-0 items-center justify-center rounded-full bg-azul font-titulo text-[18px] text-card">{i + 1}</span>
+                <span className="font-titulo text-[22px] leading-[1.05] text-rojo uppercase lg:text-[30px]">{g}</span>
+              </li>
+            ))}
+          </ol>
+          <div className="flex flex-col gap-[12px] rounded-[22px] bg-card px-[18px] py-[18px] lg:flex-row lg:items-center lg:justify-between lg:px-[24px]">
+            <div className="flex flex-col gap-[8px]">
+              <p className="etq m-0">Cada plato viene con</p>
+              <ul className="m-0 flex list-none flex-wrap gap-[8px] p-0">
+                {HOY.incluye.map((x) => <li key={x} className="chip">{x}</li>)}
+              </ul>
+            </div>
+            <a href={WA_PEDIR} target="_blank" rel="noopener noreferrer" className="boton gap-[8px] self-start bg-[#1FAF54] px-[22px] py-[14px] text-[15px] lg:self-auto"><IconoWA /> Pedir por WhatsApp</a>
           </div>
         </section>
 
@@ -168,6 +230,9 @@ export function Inicio() {
         </section>
       </main>
       <Pie />
+      <a href={WA_PEDIR} target="_blank" rel="noopener noreferrer" aria-label="Pedir por WhatsApp" className="fixed right-[16px] bottom-[16px] z-10 flex size-[58px] items-center justify-center rounded-full bg-[#1FAF54] text-card shadow-[0_6px_18px_rgba(0,0,0,0.28)] lg:right-[28px] lg:bottom-[28px]">
+        <span className="scale-[1.5]"><IconoWA /></span>
+      </a>
     </>
   )
 }
