@@ -27,16 +27,11 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } })
 const falla = (mensaje: string, error: string, status = 400) => json({ error, mensaje }, status)
 const env = (k: string) => Deno.env.get(k) ?? ''
-// Doña Concha cobra con la cuenta de BanxPay de Perla Escondida (la misma
-// titular que recibe las transferencias). Si algún día tiene llave propia,
-// CONCHA_BANXPAY_SECRET_KEY la reemplaza sin tocar código.
-// Los avisos (webhook) de esa cuenta llegan a perla-reservas, que ignora los
-// cobros que no son suyos; aquí el pago se confirma consultando a BanxPay
-// (sincronizar) cuando el cliente regresa a su pedido o desde HOG APP.
-const llave = () => env('CONCHA_BANXPAY_SECRET_KEY') || env('PERLA_BANXPAY_SECRET_KEY') || env('BANXPAY_SECRET_KEY')
-const secretoAvisos = () => env('CONCHA_BANXPAY_WEBHOOK_SECRET') || env('PERLA_BANXPAY_WEBHOOK_SECRET') || env('BANXPAY_WEBHOOK_SECRET')
+// Doña Concha tiene su propia cuenta de BanxPay: solo usa sus llaves.
+const llave = () => env('CONCHA_BANXPAY_SECRET_KEY')
+const secretoAvisos = () => env('CONCHA_BANXPAY_WEBHOOK_SECRET')
 const live = () => llave().startsWith('sk_live')
-const modoLive = () => (env('CONCHA_PAGOS_MODO_LIVE') || env('PERLA_PAGOS_MODO_LIVE')) === '1'
+const modoLive = () => env('CONCHA_PAGOS_MODO_LIVE') === '1'
 const llaveLista = () => !!llave() && (!live() || modoLive())
 // La tarjeta se puede apagar a mano en HOG APP (navidad_ajustes.tarjeta_activa = false).
 async function hayTarjeta(db: SupabaseClient): Promise<boolean> {
