@@ -348,7 +348,7 @@ function AjustesEditor({ ajustes, guardar }: { ajustes: Ajustes; guardar: (a: Pa
       </div>
       {campo('Días que no se entrega', 'Fechas AAAA-MM-DD separadas por coma. Ej. 2026-12-25, 2027-01-01', <input style={inp} value={cerradas} onChange={e => setCerradas(e.target.value)} />)}
       <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
-        <input type="checkbox" checked={!!a.tarjeta_activa} onChange={e => setA({ ...a, tarjeta_activa: e.target.checked })} /> Ofrecer pago con tarjeta (requiere llave propia de BanxPay)
+        <input type="checkbox" checked={a.tarjeta_activa !== false} onChange={e => setA({ ...a, tarjeta_activa: e.target.checked })} /> Ofrecer pago con tarjeta con BanxPay
       </label>
       <h2 style={h2}>Anticipo por transferencia</h2>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>

@@ -27,19 +27,22 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } })
 const falla = (mensaje: string, error: string, status = 400) => json({ error, mensaje }, status)
 const env = (k: string) => Deno.env.get(k) ?? ''
-// Solo la llave propia de Doña Concha: la cuenta de BanxPay de Perla no se comparte.
-// Sin llave propia no hay tarjeta y el anticipo va por transferencia o efectivo.
-const llave = () => env('CONCHA_BANXPAY_SECRET_KEY')
-const secretoAvisos = () => env('CONCHA_BANXPAY_WEBHOOK_SECRET')
+// Doña Concha cobra con la cuenta de BanxPay de Perla Escondida (la misma
+// titular que recibe las transferencias). Si algún día tiene llave propia,
+// CONCHA_BANXPAY_SECRET_KEY la reemplaza sin tocar código.
+// Los avisos (webhook) de esa cuenta llegan a perla-reservas, que ignora los
+// cobros que no son suyos; aquí el pago se confirma consultando a BanxPay
+// (sincronizar) cuando el cliente regresa a su pedido o desde HOG APP.
+const llave = () => env('CONCHA_BANXPAY_SECRET_KEY') || env('PERLA_BANXPAY_SECRET_KEY') || env('BANXPAY_SECRET_KEY')
+const secretoAvisos = () => env('CONCHA_BANXPAY_WEBHOOK_SECRET') || env('PERLA_BANXPAY_WEBHOOK_SECRET') || env('BANXPAY_WEBHOOK_SECRET')
 const live = () => llave().startsWith('sk_live')
-const modoLive = () => env('CONCHA_PAGOS_MODO_LIVE') === '1'
+const modoLive = () => (env('CONCHA_PAGOS_MODO_LIVE') || env('PERLA_PAGOS_MODO_LIVE')) === '1'
 const llaveLista = () => !!llave() && (!live() || modoLive())
-// La tarjeta además se enciende a mano en HOG APP (navidad_ajustes.tarjeta_activa):
-// tener una llave guardada no basta para ofrecerla a los clientes.
+// La tarjeta se puede apagar a mano en HOG APP (navidad_ajustes.tarjeta_activa = false).
 async function hayTarjeta(db: SupabaseClient): Promise<boolean> {
   if (!llaveLista()) return false
   const { data } = await db.from('navidad_ajustes').select('tarjeta_activa').eq('id', 1).maybeSingle()
-  return data?.tarjeta_activa === true
+  return data?.tarjeta_activa !== false
 }
 
 const MINIMO_COBRO = 1000 // centavos, mínimo de BanxPay
