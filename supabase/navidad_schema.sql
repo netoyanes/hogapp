@@ -147,7 +147,7 @@ alter table public.navidad_ajustes
   add column if not exists spei_titular text,
   add column if not exists spei_clabe text check (spei_clabe is null or spei_clabe ~ '^\d{18}$'),
   add column if not exists correo_pedidos text,
-  add column if not exists tarjeta_activa boolean not null default false;
+  add column if not exists tarjeta_activa boolean not null default true;
 -- Los datos del banco y el correo se llenan desde HOG APP → Fechas y ajustes.
 
 drop policy if exists navidad_pagos_staff_ins on public.navidad_pagos;
