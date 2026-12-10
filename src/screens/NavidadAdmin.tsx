@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Gift, ExternalLink, RefreshCw, Plus, Banknote, Landmark, MessageCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import AlertasWhatsApp from '../components/AlertasWhatsApp'
 import { KPITile, SegmentedControl, StatusBadgeV2, EmptyStateV2, showToast, type StatusTone } from '../components/v2'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -227,7 +228,10 @@ export function NavidadAdmin() {
         )}
 
         {tab === 'ajustes' && ajustes && (
-          <AjustesEditor key={JSON.stringify(ajustes)} ajustes={ajustes} guardar={a => ok(supabase.from('navidad_ajustes').update(a).eq('id', 1), 'Ajustes guardados')} />
+          <div style={{ display: 'grid', gap: 28 }}>
+            <AjustesEditor key={JSON.stringify(ajustes)} ajustes={ajustes} guardar={a => ok(supabase.from('navidad_ajustes').update(a).eq('id', 1), 'Ajustes guardados')} />
+            <AlertasWhatsApp negocio="concha" />
+          </div>
         )}
       </div>
     </div>
