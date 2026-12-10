@@ -17,6 +17,7 @@
 //   CONCHA_PEDIDOS_EMAIL (a quién avisar), RESEND_API_KEY, CONCHA_FROM_EMAIL / FROM_EMAIL.
 // Verify JWT: desactivado (sitio público). Deploy: --no-verify-jwt
 import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2'
+import { alertarWhatsApp, enSegundoPlano } from '../_shared/alertas-wa.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -206,6 +207,8 @@ async function pedir(db: SupabaseClient, b: Record<string, unknown>, req: Reques
   const p = data as Pedido
 
   await avisarNegocio(db, p, 'Nuevo pedido')
+  const forma = p.forma_anticipo === 'tarjeta' ? 'con tarjeta (esperando pago)' : p.forma_anticipo === 'transferencia' ? 'por transferencia (pide comprobante)' : 'en efectivo en el local'
+  enSegundoPlano(alertaPedido(db, p, 'concha.pedido', p.folio, 'Pedido nuevo', `Anticipo ${pesos(p.anticipo_centavos)} ${forma}`))
   let url: string | null = null
   if (conTarjeta) url = await crearCobro(db, p, 'anticipo', anticipo, req).catch((e) => { console.error('[pedir] cobro', e); return null })
   return json({ token: p.token, folio: p.folio, url })
@@ -247,7 +250,13 @@ async function confirmar(db: SupabaseClient, c: Checkout): Promise<boolean> {
     .eq('checkout_id', c.id).eq('estado', 'abierto').select('pedido_id, concepto, centavos')
   if (!data?.length) return false
   const { data: p } = await db.from('navidad_pedidos').select('*').eq('id', data[0].pedido_id).single()
-  if (p) await avisarNegocio(db, p as Pedido, `${data[0].concepto === 'anticipo' ? 'Anticipo' : 'Liquidación'} pagado con tarjeta (${pesos(data[0].centavos)})`)
+  if (p) {
+    const que = data[0].concepto === 'anticipo' ? 'Anticipo pagado' : 'Liquidación pagada'
+    await avisarNegocio(db, p as Pedido, `${que} con tarjeta (${pesos(data[0].centavos)})`)
+    const pp = p as Pedido
+    await alertaPedido(db, pp, `concha.${data[0].concepto}`, c.id, que,
+      `Pagó ${pesos(data[0].centavos)} con tarjeta (BanxPay). Lleva ${pesos(pp.pagado_centavos)} de ${pesos(pp.total_centavos)}`)
+  }
   return true
 }
 
@@ -332,6 +341,18 @@ async function aviso(db: SupabaseClient, cuerpo: string, firma: string) {
   const id = ev.data?.object?.id ?? ''
   if (ev.type === 'checkout.pagado' && esCobro(id)) await confirmar(db, await leerCobro(id))
   return json({ recibido: true })
+}
+
+/* ── WhatsApp al equipo ──────────────────────────────────────────────────── */
+function alertaPedido(db: SupabaseClient, p: Pedido, evento: string, referencia: string, que: string, pago: string) {
+  const platos = p.items.map((i) => `${i.cantidad} × ${i.nombre}`).join(', ')
+  return alertarWhatsApp(db, {
+    negocio: 'concha', evento, referencia, que, folio: p.folio,
+    cliente: `${p.nombre} · ${p.whatsapp}`,
+    fecha: `${fechaCorta(p.fecha)}, ${horaCorta(p.hora.slice(0, 5))}`,
+    total: pesos(p.total_centavos),
+    detalle: `${platos}. ${pago}${p.notas ? `. Notas: ${p.notas}` : ''}`,
+  })
 }
 
 /* ── Correo al negocio ───────────────────────────────────────────────────── */
