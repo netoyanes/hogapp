@@ -17,3 +17,7 @@ Sitio público para pedir los paquetes navideños. No es el punto de venta (`src
 | `CONCHA_PAGOS_MODO_LIVE` = `1` | Permite cobrar con llave real. Sin esto, con llave live, la tarjeta sale «próximamente». |
 
 Ninguna llave vive en el código del cliente. Los pagos con tarjeta se confirman al volver el cliente a su página de pedido y al abrir el panel.
+
+## Landing general (`/donaconcha`)
+
+`Inicio.tsx` (entrada `donaconcha.html`): qué es Doña Concha, dónde está, el menú navideño destacado y el compendio de menús. Los menús del compendio se agregan en `menus.ts`.

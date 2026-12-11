@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Gift, ExternalLink, RefreshCw, Plus, Banknote, MessageCircle } from 'lucide-react'
+import { Gift, ExternalLink, RefreshCw, Plus, Banknote, Landmark, MessageCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import AlertasWhatsApp from '../components/AlertasWhatsApp'
 import { KPITile, SegmentedControl, StatusBadgeV2, EmptyStateV2, showToast, type StatusTone } from '../components/v2'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -8,7 +9,7 @@ import { KPITile, SegmentedControl, StatusBadgeV2, EmptyStateV2, showToast, type
 //
 // Los pedidos los escribe el sitio público por la edge function concha-navidad.
 // Aquí se ven por fecha de entrega, se marcan confirmado / listo / entregado, se
-// registra el efectivo, y se cambian paquetes, precios, guarniciones y fechas
+// registran el efectivo y las transferencias, y se cambian paquetes, precios, guarniciones y fechas
 // sin tocar código. Los cobros con tarjeta (BanxPay) los registra la función.
 //
 // Acceso: MASTER, C_LEVEL, DEV o la app 'navidad' asignada; la policy
@@ -30,9 +31,10 @@ interface Guarnicion { id: string; nombre: string; corto: string; activo: boolea
 interface Ajustes {
   pedidos_abiertos: boolean; anticipo_pct: number; hora_desde: string | null; hora_hasta: string | null
   fecha_primera: string | null; fecha_ultima: string | null; fechas_cerradas: string[]; tope_paquetes_dia: number | null; aviso: string | null
+  spei_banco: string | null; spei_titular: string | null; spei_clabe: string | null; correo_pedidos: string | null; tarjeta_activa?: boolean
 }
 
-const SITIO = '/navidad'
+const SITIO = 'https://donaconcha.hog-group.com/navidad'
 const FN = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/concha-navidad`
 const CLAVE = import.meta.env.VITE_SUPABASE_ANON_KEY as string
 const pesos = (c: number) => '$' + (c / 100).toLocaleString('es-MX', { maximumFractionDigits: 2 })
@@ -120,21 +122,21 @@ export function NavidadAdmin() {
     ok(supabase.from('navidad_pedidos').update({ estado }).eq('id', p.id))
   }
 
-  function cobrarEfectivo(p: Pedido) {
+  function registrarPago(p: Pedido, metodo: 'efectivo' | 'transferencia') {
     const faltaAnticipo = Math.max(0, p.anticipo_centavos - p.pagado_centavos)
     const resto = p.total_centavos - p.pagado_centavos
     const sugerido = faltaAnticipo || resto
-    const v = window.prompt(`Efectivo recibido de ${p.nombre} (${p.folio}).\nAnticipo pendiente: ${pesos(faltaAnticipo)} · Resta en total: ${pesos(resto)}\n\nMonto en pesos:`, String(sugerido / 100))
+    const v = window.prompt(`${metodo === 'efectivo' ? 'Efectivo recibido' : 'Transferencia recibida'} de ${p.nombre} (${p.folio}).\nAnticipo pendiente: ${pesos(faltaAnticipo)} · Resta en total: ${pesos(resto)}\n\nMonto en pesos:`, String(sugerido / 100))
     if (v === null) return
     const centavos = Math.round(Number(v.replace(/[$,\s]/g, '')) * 100)
     if (!Number.isFinite(centavos) || centavos <= 0) return showToast('Monto inválido', 'error')
     if (centavos > resto) return showToast(`Es más de lo que resta (${pesos(resto)})`, 'error')
-    ok(supabase.from('navidad_pagos').insert({ pedido_id: p.id, concepto: faltaAnticipo > 0 ? 'anticipo' : 'liquidacion', metodo: 'efectivo', centavos, estado: 'pagado', pagado_at: new Date().toISOString() }), 'Pago registrado')
+    ok(supabase.from('navidad_pagos').insert({ pedido_id: p.id, concepto: faltaAnticipo > 0 ? 'anticipo' : 'liquidacion', metodo, centavos, estado: 'pagado', pagado_at: new Date().toISOString() }), 'Pago registrado')
   }
 
   const mensajeCliente = (p: Pedido) => {
     const falta = Math.max(0, p.anticipo_centavos - p.pagado_centavos)
-    const t = `Hola ${p.nombre.split(' ')[0]}, soy la tía de Doña Concha. Te confirmo tu pedido ${p.folio}: ${p.items.map(i => `${i.cantidad} × ${i.nombre}`).join(', ')} para el ${larga(p.fecha)} a las ${hora12(p.hora)}. Total ${pesos(p.total_centavos)}.${falta ? ` Para apartarlo falta el anticipo de ${pesos(falta)}: ${window.location.origin}${SITIO}/p/${p.token}` : ''}`
+    const t = `Hola ${p.nombre.split(' ')[0]}, soy la tía de Doña Concha. Te confirmo tu pedido ${p.folio}: ${p.items.map(i => `${i.cantidad} × ${i.nombre}`).join(', ')} para el ${larga(p.fecha)} a las ${hora12(p.hora)}. Total ${pesos(p.total_centavos)}.${falta ? ` Para apartarlo falta el anticipo de ${pesos(falta)}: ${SITIO}/p/${p.token}` : ''}`
     return `https://wa.me/52${p.whatsapp}?text=${encodeURIComponent(t)}`
   }
 
@@ -200,13 +202,14 @@ export function NavidadAdmin() {
                           {suyos.length > 0 && ` (${suyos.map(x => `${pesos(x.centavos)} ${x.metodo}`).join(' + ')})`}
                           {' · '}
                           <strong style={{ color: resto > 0 ? (faltaAnticipo ? 'var(--status-risk)' : 'var(--text-primary)') : 'var(--status-healthy)' }}>
-                            {resto <= 0 ? 'Liquidado' : faltaAnticipo ? `Falta anticipo ${pesos(faltaAnticipo)} (${p.forma_anticipo})` : `Resta ${pesos(resto)}`}
+                            {resto <= 0 ? 'Liquidado' : faltaAnticipo ? `Falta anticipo ${pesos(faltaAnticipo)} (dijo: ${p.forma_anticipo})` : `Resta ${pesos(resto)}`}
                           </strong>
                         </div>
                         {p.estado !== 'cancelado' && (
                           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 2 }}>
                             {sig && <button style={{ ...btn, background: 'var(--accent)', color: 'var(--text-inverse, #fff)', borderColor: 'var(--accent)' }} onClick={() => cambiarEstado(p, sig.a)}>{sig.label}</button>}
-                            {resto > 0 && <button style={btn} onClick={() => cobrarEfectivo(p)}><Banknote size={13} /> Efectivo</button>}
+                            {resto > 0 && <button style={btn} onClick={() => registrarPago(p, 'transferencia')}><Landmark size={13} /> Transferencia</button>}
+                            {resto > 0 && <button style={btn} onClick={() => registrarPago(p, 'efectivo')}><Banknote size={13} /> Efectivo</button>}
                             <a style={btn} href={mensajeCliente(p)} target="_blank" rel="noreferrer"><MessageCircle size={13} /> WhatsApp</a>
                             {p.estado !== 'entregado' && <button style={btn} onClick={() => cambiarEstado(p, 'cancelado')}>Cancelar</button>}
                           </div>
@@ -225,7 +228,10 @@ export function NavidadAdmin() {
         )}
 
         {tab === 'ajustes' && ajustes && (
-          <AjustesEditor key={JSON.stringify(ajustes)} ajustes={ajustes} guardar={a => ok(supabase.from('navidad_ajustes').update(a).eq('id', 1), 'Ajustes guardados')} />
+          <div style={{ display: 'grid', gap: 28 }}>
+            <AjustesEditor key={JSON.stringify(ajustes)} ajustes={ajustes} guardar={a => ok(supabase.from('navidad_ajustes').update(a).eq('id', 1), 'Ajustes guardados')} />
+            <AlertasWhatsApp negocio="concha" />
+          </div>
         )}
       </div>
     </div>
@@ -328,6 +334,7 @@ function AjustesEditor({ ajustes, guardar }: { ajustes: Ajustes; guardar: (a: Pa
   const enviar = () => {
     const fechas = cerradas.split(/[\s,]+/).filter(Boolean)
     if (fechas.some(f => !/^\d{4}-\d{2}-\d{2}$/.test(f))) return showToast('Días cerrados: usa el formato AAAA-MM-DD', 'error')
+    if (a.spei_clabe && a.spei_clabe.length !== 18) return showToast('La CLABE lleva 18 dígitos', 'error')
     guardar({ ...a, fechas_cerradas: fechas })
   }
   return (
@@ -344,6 +351,17 @@ function AjustesEditor({ ajustes, guardar }: { ajustes: Ajustes; guardar: (a: Pa
         {campo('Anticipo %', 'Porcentaje del total para apartar.', <input type="number" min={0} max={100} style={inp} value={a.anticipo_pct} onChange={e => setA({ ...a, anticipo_pct: Math.max(0, Math.min(100, Math.round(Number(e.target.value)) || 0)) })} />)}
       </div>
       {campo('Días que no se entrega', 'Fechas AAAA-MM-DD separadas por coma. Ej. 2026-12-25, 2027-01-01', <input style={inp} value={cerradas} onChange={e => setCerradas(e.target.value)} />)}
+      <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
+        <input type="checkbox" checked={a.tarjeta_activa !== false} onChange={e => setA({ ...a, tarjeta_activa: e.target.checked })} /> Ofrecer pago con tarjeta con BanxPay
+      </label>
+      <h2 style={h2}>Anticipo por transferencia</h2>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+        {campo('Banco', 'Como sale en tu estado de cuenta.', <input style={inp} value={a.spei_banco ?? ''} onChange={e => setA({ ...a, spei_banco: e.target.value || null })} />)}
+        {campo('Titular', 'A nombre de quién está la cuenta.', <input style={inp} value={a.spei_titular ?? ''} onChange={e => setA({ ...a, spei_titular: e.target.value || null })} />)}
+      </div>
+      {campo('CLABE interbancaria', '18 dígitos. Vacía: el sitio solo ofrece efectivo en sucursal.', <input style={inp} inputMode="numeric" value={a.spei_clabe ?? ''} onChange={e => setA({ ...a, spei_clabe: e.target.value.replace(/\D/g, '').slice(0, 18) || null })} />)}
+      <h2 style={h2}>Avisos</h2>
+      {campo('Correo que recibe cada pedido', 'Puedes poner varios separados por coma.', <input style={inp} type="text" value={a.correo_pedidos ?? ''} onChange={e => setA({ ...a, correo_pedidos: e.target.value.trim() || null })} />)}
       {campo('Aviso en el sitio', 'Texto opcional arriba de los paquetes.', <input style={inp} value={a.aviso ?? ''} onChange={e => setA({ ...a, aviso: e.target.value || null })} maxLength={200} />)}
       <p style={nota}>La anticipación (24 o 72 horas) se cambia por paquete en «Menú y precios».</p>
       <div><button style={{ ...btn, background: 'var(--accent)', color: 'var(--text-inverse, #fff)', borderColor: 'var(--accent)', padding: '9px 16px' }} onClick={enviar}>Guardar ajustes</button></div>

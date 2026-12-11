@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BedDouble, ExternalLink, RefreshCw, Download, Lock, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import AlertasWhatsApp from '../components/AlertasWhatsApp'
 import { KPITile, SegmentedControl, StatusBadgeV2, EmptyStateV2, showToast, type StatusTone } from '../components/v2'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -221,6 +222,7 @@ export function PerlaAdmin() {
             </table>
           </div>
         )}
+        <div style={{ marginTop: 24 }}><AlertasWhatsApp negocio="perla" /></div>
       </div>
 
       {bloqueo && <DialogoBloqueo onCerrar={() => setBloqueo(false)} onListo={() => { setBloqueo(false); cargar() }} hoy={hoy || hoyMzt()} />}

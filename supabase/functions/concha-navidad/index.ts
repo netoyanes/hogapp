@@ -11,12 +11,13 @@
 //   · estado       diagnóstico
 //   · aviso de BanxPay (cabecera BanxPay-Signature), si se configura aparte.
 //
-// Secrets: CONCHA_BANXPAY_SECRET_KEY (o PERLA_BANXPAY_SECRET_KEY),
-//   CONCHA_BANXPAY_WEBHOOK_SECRET (o PERLA_BANXPAY_WEBHOOK_SECRET),
-//   CONCHA_PAGOS_MODO_LIVE / PERLA_PAGOS_MODO_LIVE = '1' para cobrar con llave live,
+// Secrets: CONCHA_BANXPAY_SECRET_KEY y CONCHA_BANXPAY_WEBHOOK_SECRET (propios; sin
+//   ellos no hay tarjeta y el anticipo va por transferencia o efectivo),
+//   CONCHA_PAGOS_MODO_LIVE = '1' para cobrar con llave live,
 //   CONCHA_PEDIDOS_EMAIL (a quién avisar), RESEND_API_KEY, CONCHA_FROM_EMAIL / FROM_EMAIL.
 // Verify JWT: desactivado (sitio público). Deploy: --no-verify-jwt
 import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2'
+import { alertarWhatsApp, enSegundoPlano } from '../_shared/alertas-wa.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -27,11 +28,18 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } })
 const falla = (mensaje: string, error: string, status = 400) => json({ error, mensaje }, status)
 const env = (k: string) => Deno.env.get(k) ?? ''
-const llave = () => env('CONCHA_BANXPAY_SECRET_KEY') || env('PERLA_BANXPAY_SECRET_KEY') || env('BANXPAY_SECRET_KEY')
-const secretoAvisos = () => env('CONCHA_BANXPAY_WEBHOOK_SECRET') || env('PERLA_BANXPAY_WEBHOOK_SECRET') || env('BANXPAY_WEBHOOK_SECRET')
+// Doña Concha tiene su propia cuenta de BanxPay: solo usa sus llaves.
+const llave = () => env('CONCHA_BANXPAY_SECRET_KEY')
+const secretoAvisos = () => env('CONCHA_BANXPAY_WEBHOOK_SECRET')
 const live = () => llave().startsWith('sk_live')
-const modoLive = () => (env('CONCHA_PAGOS_MODO_LIVE') || env('PERLA_PAGOS_MODO_LIVE')) === '1'
-const hayTarjeta = () => !!llave() && (!live() || modoLive())
+const modoLive = () => env('CONCHA_PAGOS_MODO_LIVE') === '1'
+const llaveLista = () => !!llave() && (!live() || modoLive())
+// La tarjeta se puede apagar a mano en HOG APP (navidad_ajustes.tarjeta_activa = false).
+async function hayTarjeta(db: SupabaseClient): Promise<boolean> {
+  if (!llaveLista()) return false
+  const { data } = await db.from('navidad_ajustes').select('tarjeta_activa').eq('id', 1).maybeSingle()
+  return data?.tarjeta_activa !== false
+}
 
 const MINIMO_COBRO = 1000 // centavos, mínimo de BanxPay
 
@@ -74,7 +82,7 @@ type Pedido = {
 type Pago = { id: string; pedido_id: string; concepto: string; centavos: number; estado: string; checkout_id: string | null; created_at: string }
 
 function baseSitio(req: Request): string {
-  const conf = (env('CONCHA_SITE_URL') || env('PERLA_SITE_URL') || env('PUBLIC_SITE_URL') || 'https://hogapp-smoky.vercel.app').replace(/\/+$/, '')
+  const conf = (env('CONCHA_SITE_URL') || 'https://donaconcha.hog-group.com').replace(/\/+$/, '')
   const o = req.headers.get('origin') ?? ''
   return o === conf || /^https:\/\/hogapp-[a-z0-9-]+\.vercel\.app$/.test(o) || /^http:\/\/localhost:\d+$/.test(o) ? o : conf
 }
@@ -93,7 +101,10 @@ Deno.serve(async (req) => {
       case 'pedido': return await verPedido(db, String(b.token ?? ''))
       case 'pagar': return await pagar(db, String(b.token ?? ''), String(b.concepto ?? ''), req)
       case 'sincronizar': return json({ confirmados: await sincronizar(db) })
-      case 'estado': return json({ banxpay: live() ? 'live' : llave() ? 'test' : null, tarjeta: hayTarjeta(), avisos: !!secretoAvisos(), correo: !!env('RESEND_API_KEY'), aviso_negocio: !!env('CONCHA_PEDIDOS_EMAIL') })
+      case 'estado': {
+        const { data: aj } = await db.from('navidad_ajustes').select('correo_pedidos, spei_clabe').eq('id', 1).maybeSingle()
+        return json({ banxpay: live() ? 'live' : llave() ? 'test' : null, tarjeta: await hayTarjeta(db), llave_lista: llaveLista(), avisos: !!secretoAvisos(), correo: !!env('RESEND_API_KEY'), aviso_negocio: !!(env('CONCHA_PEDIDOS_EMAIL') || aj?.correo_pedidos), transferencia: !!aj?.spei_clabe })
+      }
       default: return falla('Acción desconocida', 'accion_invalida')
     }
   } catch (e) {
@@ -132,8 +143,8 @@ async function menu(db: SupabaseClient) {
     const dia = await paquetesPorDia(db, ahora.slice(0, 10))
     llenos = Object.keys(dia).filter((f) => dia[f] >= ajustes.tope_paquetes_dia)
   }
-  const { id: _id, tope_paquetes_dia: _t, ...publicos } = ajustes
-  return json({ paquetes, guarniciones, ajustes: publicos, llenos, ahora, tarjeta: hayTarjeta() })
+  const { id: _id, tope_paquetes_dia: _t, correo_pedidos: _c, tarjeta_activa: _ta, ...publicos } = ajustes
+  return json({ paquetes, guarniciones, ajustes: publicos, llenos, ahora, tarjeta: await hayTarjeta(db) })
 }
 
 /* ── Pedir ───────────────────────────────────────────────────────────────── */
@@ -186,16 +197,18 @@ async function pedir(db: SupabaseClient, b: Record<string, unknown>, req: Reques
 
   const total = items.reduce((s, i) => s + i.cantidad * i.precio_centavos, 0)
   const anticipo = Math.round((total * ajustes.anticipo_pct) / 100)
-  const conTarjeta = b.forma_anticipo === 'tarjeta' && hayTarjeta() && anticipo >= MINIMO_COBRO
+  const conTarjeta = b.forma_anticipo === 'tarjeta' && (await hayTarjeta(db)) && anticipo >= MINIMO_COBRO
 
   const { data, error } = await db.from('navidad_pedidos').insert({
     items, paquetes_n, fecha, hora, nombre, whatsapp, notas: limpio(b.notas, 500) || null,
-    total_centavos: total, anticipo_centavos: anticipo, forma_anticipo: conTarjeta ? 'tarjeta' : 'efectivo',
+    total_centavos: total, anticipo_centavos: anticipo, forma_anticipo: conTarjeta ? 'tarjeta' : b.forma_anticipo === 'transferencia' && ajustes.spei_clabe ? 'transferencia' : 'efectivo',
   }).select('*').single()
   if (error) throw error
   const p = data as Pedido
 
   await avisarNegocio(db, p, 'Nuevo pedido')
+  const forma = p.forma_anticipo === 'tarjeta' ? 'con tarjeta (esperando pago)' : p.forma_anticipo === 'transferencia' ? 'por transferencia (pide comprobante)' : 'en efectivo en el local'
+  enSegundoPlano(alertaPedido(db, p, 'concha.pedido', p.folio, 'Pedido nuevo', `Anticipo ${pesos(p.anticipo_centavos)} ${forma}`))
   let url: string | null = null
   if (conTarjeta) url = await crearCobro(db, p, 'anticipo', anticipo, req).catch((e) => { console.error('[pedir] cobro', e); return null })
   return json({ token: p.token, folio: p.folio, url })
@@ -237,7 +250,13 @@ async function confirmar(db: SupabaseClient, c: Checkout): Promise<boolean> {
     .eq('checkout_id', c.id).eq('estado', 'abierto').select('pedido_id, concepto, centavos')
   if (!data?.length) return false
   const { data: p } = await db.from('navidad_pedidos').select('*').eq('id', data[0].pedido_id).single()
-  if (p) await avisarNegocio(db, p as Pedido, `${data[0].concepto === 'anticipo' ? 'Anticipo' : 'Liquidación'} pagado con tarjeta (${pesos(data[0].centavos)})`)
+  if (p) {
+    const que = data[0].concepto === 'anticipo' ? 'Anticipo pagado' : 'Liquidación pagada'
+    await avisarNegocio(db, p as Pedido, `${que} con tarjeta (${pesos(data[0].centavos)})`)
+    const pp = p as Pedido
+    await alertaPedido(db, pp, `concha.${data[0].concepto}`, c.id, que,
+      `Pagó ${pesos(data[0].centavos)} con tarjeta (BanxPay). Lleva ${pesos(pp.pagado_centavos)} de ${pesos(pp.total_centavos)}`)
+  }
   return true
 }
 
@@ -266,17 +285,19 @@ async function verPedido(db: SupabaseClient, token: string) {
   let p = await porToken(db, token)
   if (!p) return falla('No encontramos ese pedido.', 'no_encontrado', 404)
   if (await sincronizar(db, p.id)) p = (await porToken(db, token))!
+  const { data: aj } = await db.from('navidad_ajustes').select('spei_banco, spei_titular, spei_clabe').eq('id', 1).maybeSingle()
   return json({
     pedido: {
       folio: p.folio, estado: p.estado, items: p.items, fecha: p.fecha, hora: p.hora.slice(0, 5), nombre: p.nombre.split(' ')[0],
       total_centavos: p.total_centavos, anticipo_centavos: p.anticipo_centavos, pagado_centavos: p.pagado_centavos, forma_anticipo: p.forma_anticipo,
     },
-    tarjeta: hayTarjeta(),
+    tarjeta: await hayTarjeta(db),
+    spei: aj?.spei_clabe ? { banco: aj.spei_banco, titular: aj.spei_titular, clabe: aj.spei_clabe } : null,
   })
 }
 
 async function pagar(db: SupabaseClient, token: string, concepto: string, req: Request) {
-  if (!hayTarjeta()) return falla('El pago con tarjeta todavía no está disponible. Puedes pagar en efectivo en el local.', 'sin_tarjeta', 503)
+  if (!(await hayTarjeta(db))) return falla('El pago con tarjeta todavía no está disponible. Puedes pagar en efectivo en el local.', 'sin_tarjeta', 503)
   const p = await porToken(db, token)
   if (!p || p.estado === 'cancelado') return falla('No encontramos ese pedido.', 'no_encontrado', 404)
   await sincronizar(db, p.id)
@@ -322,11 +343,25 @@ async function aviso(db: SupabaseClient, cuerpo: string, firma: string) {
   return json({ recibido: true })
 }
 
+/* ── WhatsApp al equipo ──────────────────────────────────────────────────── */
+function alertaPedido(db: SupabaseClient, p: Pedido, evento: string, referencia: string, que: string, pago: string) {
+  const platos = p.items.map((i) => `${i.cantidad} × ${i.nombre}`).join(', ')
+  return alertarWhatsApp(db, {
+    negocio: 'concha', evento, referencia, que, folio: p.folio,
+    cliente: `${p.nombre} · ${p.whatsapp}`,
+    fecha: `${fechaCorta(p.fecha)}, ${horaCorta(p.hora.slice(0, 5))}`,
+    total: pesos(p.total_centavos),
+    detalle: `${platos}. ${pago}${p.notas ? `. Notas: ${p.notas}` : ''}`,
+  })
+}
+
 /* ── Correo al negocio ───────────────────────────────────────────────────── */
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
 async function avisarNegocio(db: SupabaseClient, p: Pedido, titulo: string) {
-  const para = env('CONCHA_PEDIDOS_EMAIL'), key = env('RESEND_API_KEY')
+  const { data: aj } = await db.from('navidad_ajustes').select('correo_pedidos').eq('id', 1).maybeSingle()
+  // El correo se cambia en HOG APP (Fechas y ajustes); el secreto, si existe, manda.
+  const para = env('CONCHA_PEDIDOS_EMAIL') || (aj?.correo_pedidos ?? ''), key = env('RESEND_API_KEY')
   if (!para || !key) return
   const filas = [
     ...p.items.map((i) => [`${i.cantidad} × ${i.nombre}`, i.guarniciones.join(' y ') || 'Sin guarniciones a elegir']),
@@ -334,7 +369,7 @@ async function avisarNegocio(db: SupabaseClient, p: Pedido, titulo: string) {
     ['Cliente', `${p.nombre} · WhatsApp ${p.whatsapp}`],
     ...(p.notas ? [['Notas', p.notas]] : []),
     ['Total', pesos(p.total_centavos)],
-    ['Anticipo', `${pesos(p.anticipo_centavos)} · ${p.forma_anticipo === 'tarjeta' ? 'con tarjeta' : 'en efectivo en el local'}`],
+    ['Anticipo', `${pesos(p.anticipo_centavos)} · ${p.forma_anticipo === 'tarjeta' ? 'con tarjeta' : p.forma_anticipo === 'transferencia' ? 'por transferencia (pide comprobante)' : 'en efectivo en el local'}`],
   ]
   const html = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#FFF6D1;color:#7C673D">
 <h1 style="color:#EF3334;font-size:22px;margin:0 0 4px">${esc(titulo)} · ${esc(p.folio)}</h1>
@@ -343,7 +378,7 @@ async function avisarNegocio(db: SupabaseClient, p: Pedido, titulo: string) {
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: env('CONCHA_FROM_EMAIL') || env('FROM_EMAIL') || 'Doña Concha <onboarding@resend.dev>', to: [para], subject: `${titulo} · ${p.folio} · ${fechaCorta(p.fecha)}`, html }),
+    body: JSON.stringify({ from: env('CONCHA_FROM_EMAIL') || env('FROM_EMAIL') || 'Doña Concha <onboarding@resend.dev>', to: para.split(/[,;\s]+/).filter(Boolean), subject: `${titulo} · ${p.folio} · ${fechaCorta(p.fecha)}`, html }),
   }).catch(() => null)
   if (r?.ok) await db.from('navidad_pedidos').update({ aviso_negocio_at: new Date().toISOString() }).eq('id', p.id)
   else console.error('[correo]', r?.status)

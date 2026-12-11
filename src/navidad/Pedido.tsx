@@ -48,7 +48,7 @@ export function Pedido({ menu, lineas, cambiar, vaciar, irMenu, irRecibido }: {
   const [nombre, setNombre] = useState('')
   const [whatsapp, setWhatsapp] = useState('')
   const [notas, setNotas] = useState('')
-  const [forma, setForma] = useState<'tarjeta' | 'efectivo'>(menu.tarjeta ? 'tarjeta' : 'efectivo')
+  const [forma, setForma] = useState<'tarjeta' | 'transferencia' | 'efectivo'>(menu.tarjeta ? 'tarjeta' : menu.ajustes.spei_clabe ? 'transferencia' : 'efectivo')
   const [err, setErr] = useState<Errores>({ lineas: {} })
   const [enviando, setEnviando] = useState(false)
   const form = useRef<HTMLFormElement>(null)
@@ -202,16 +202,28 @@ export function Pedido({ menu, lineas, cambiar, vaciar, irMenu, irRecibido }: {
 
             <h2 className="seccion">ANTICIPO</h2>
             <p className="m-0 text-[13px] text-cafe">
-              Tu pedido se aparta con el {menu.ajustes.anticipo_pct}%: <b className="text-rojo">{pesos(anticipo)}</b>. El resto lo pagas al recoger, con tarjeta o en efectivo.
+              Para apartar tu fecha necesitamos el {menu.ajustes.anticipo_pct}%: <b className="text-rojo">{pesos(anticipo)}</b>. Sin anticipo la fecha no queda apartada. El resto lo pagas al recoger.
             </p>
             <div className="flex w-full flex-wrap gap-[8px]" role="group" aria-label="Cómo pagas el anticipo">
-              <button type="button" aria-pressed={forma === 'tarjeta'} disabled={!menu.tarjeta} onClick={() => setForma('tarjeta')} className={cx('chip', forma === 'tarjeta' && 'chip-on')}>
-                {menu.tarjeta ? 'Lo pago con tarjeta' : 'Con tarjeta · próximamente'}
-              </button>
+              {menu.tarjeta && (
+                <button type="button" aria-pressed={forma === 'tarjeta'} onClick={() => setForma('tarjeta')} className={cx('chip', forma === 'tarjeta' && 'chip-on')}>
+                  Con tarjeta
+                </button>
+              )}
+              {menu.ajustes.spei_clabe && (
+                <button type="button" aria-pressed={forma === 'transferencia'} onClick={() => setForma('transferencia')} className={cx('chip', forma === 'transferencia' && 'chip-on')}>
+                  Por transferencia
+                </button>
+              )}
               <button type="button" aria-pressed={forma === 'efectivo'} onClick={() => setForma('efectivo')} className={cx('chip', forma === 'efectivo' && 'chip-on')}>
-                Lo pago en efectivo en el local
+                En efectivo en sucursal
               </button>
             </div>
+            <p className="m-0 text-[13px] text-cafe">
+              {forma === 'tarjeta' ? 'Al enviar te llevamos a pagar el anticipo.'
+                : forma === 'transferencia' ? 'Al enviar te damos la CLABE; transfieres y mandas tu comprobante por WhatsApp.'
+                : `Al enviar, pasa a dejar el anticipo a ${LOCAL.replace(', Mazatlán', '')}.`}
+            </p>
           </div>
 
           <div className="flex flex-col gap-[18px] lg:sticky lg:top-[24px] lg:pt-[72px]">
@@ -230,7 +242,7 @@ export function Pedido({ menu, lineas, cambiar, vaciar, irMenu, irRecibido }: {
                 <p className="m-0 text-[28px] text-azul">{pesos(total)}</p>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <p className="m-0 text-[14px] font-semibold text-cafe">Anticipo {forma === 'tarjeta' ? 'hoy, con tarjeta' : 'en efectivo en el local'}</p>
+                <p className="m-0 text-[14px] font-semibold text-cafe">Anticipo {forma === 'tarjeta' ? 'hoy, con tarjeta' : forma === 'transferencia' ? 'por transferencia' : 'en efectivo en sucursal'}</p>
                 <p className="m-0 font-titulo text-[16px] text-azul">{pesos(anticipo)}</p>
               </div>
             </section>

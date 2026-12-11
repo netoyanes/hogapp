@@ -38,6 +38,7 @@
 //
 // Despliegue:  npx supabase functions deploy perla-reservas --no-verify-jwt
 import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2'
+import { alertarWhatsApp } from '../_shared/alertas-wa.ts'
 import { habitacionPorId, hayWhatsApp, sitio, texto, formatoMXN } from './sitio.ts'
 import { fechaCorta, fechaLarga, hoyEn, MENSAJES_ERROR, noches, sumarDias, sumarMeses, validarRango } from './fechas.ts'
 
@@ -247,6 +248,15 @@ async function notificar(db: SupabaseClient, r: Reserva) {
     if (data?.length && !(await correoHuesped(r)))
       await db.from('perla_reservas').update({ correo_huesped_at: null }).eq('id', r.id)
   }
+  const hab = habitacionPorId(r.habitacion)
+  await alertarWhatsApp(db, {
+    negocio: 'perla', evento: conflicto ? 'perla.conflicto' : 'perla.reserva', referencia: r.codigo,
+    que: conflicto ? 'Pago con fechas ya ocupadas' : 'Reserva pagada', folio: r.codigo,
+    cliente: [r.nombre, r.telefono, r.correo].filter(Boolean).join(' · ') || 'Sin datos',
+    fecha: `${fechaCorta(r.entrada)} al ${fechaCorta(r.salida)} (${r.noches} ${r.noches === 1 ? 'noche' : 'noches'})`,
+    total: formatoMXN(r.total_centavos / 100),
+    detalle: `${hab ? texto(hab.nombre) : r.habitacion} · ${r.huespedes} ${r.huespedes === 1 ? 'huésped' : 'huéspedes'}. ${conflicto ? 'Reembolsar o reubicar.' : 'Pagado con tarjeta (BanxPay).'}`,
+  })
   const { data: d2 } = await db.from('perla_reservas').update({ aviso_hotel_at: new Date().toISOString() })
     .eq('id', r.id).is('aviso_hotel_at', null).select('id')
   if (d2?.length && !(await avisoHotel(r, conflicto ? 'Pago recibido pero las fechas ya estaban tomadas: reembolsar o reubicar.' : undefined)))

@@ -57,7 +57,7 @@ export const sitio = {
   nombre: 'Perla Escondida',
   lema: 'Bed, breakfast y mucho más',
   /** Dirección pública del landing (SEO y enlaces). */
-  url: 'https://hogapp-smoky.vercel.app/perla',
+  url: 'https://perlaescondida.hog-group.com',
   idioma: 'es-MX',
   moneda: 'MXN',
   zonaHoraria: 'America/Mazatlan',
