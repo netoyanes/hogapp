@@ -16,7 +16,9 @@ export function catalogoDemo(hoy: string): Catalogo {
       metaDiaria: 40,
       sellosParaGratis: 10,
       fondoCajaSugerido: 50000,
-      servicios: { aqui: true, llevar: true, domicilio: false },
+      servicios: { aqui: true, llevar: true, domicilio: true },
+      cargoLlevar: 2000,      // $20 por comida, desechables
+      cargoDomicilio: 7000,   // $70 por orden
       preciosIncluyenIva: null,
     },
     turnos: [

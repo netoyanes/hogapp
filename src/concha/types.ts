@@ -25,6 +25,10 @@ export interface Config {
   servicios: Record<Servicio, boolean>
   /** Pendiente del negocio: null = no decidido */
   preciosIncluyenIva: boolean | null
+  /** Para llevar: se suma por cada comida (desechables). Centavos. */
+  cargoLlevar: number
+  /** A domicilio: se suma una vez por orden. Centavos. */
+  cargoDomicilio: number
 }
 
 export interface Turno {

@@ -6,7 +6,7 @@ import './concha.css'
 import type { Descuento, Orden, Pago } from './types'
 import {
   aplicado, comidasEnOrden, fechaLarga, fechaLocal, folioTxt, horaCorta, horario,
-  pesos, siguienteFolio, totales, turnoDelDia,
+  esCargo, pesos, siguienteFolio, totales, turnoDelDia,
 } from './logic'
 import { cobrarOrden, ErrorCobro, salirCaja, setBorrador, usePOS } from './store'
 import { Cobro } from './Cobro'
@@ -14,7 +14,7 @@ import { CorteCaja } from './CorteCaja'
 import { subirPendientes, useSesion, useSincronizacion } from './sync'
 import { Chip, HojaCodigo, HojaEspecial, Logo } from './comun'
 import { Acceso } from './Acceso'
-import { agregarComida, COMIDA_DIA, COMIDA_ESPECIAL, detalleRenglon, nuevaOrden, precioComidaDia, textoDescuento, useAhora, useEnLinea, usePrecache } from './util'
+import { agregarComida, ajustarCargos, COMIDA_DIA, COMIDA_ESPECIAL, detalleRenglon, nuevaOrden, precioComidaDia, textoDescuento, useAhora, useEnLinea, usePrecache } from './util'
 import { ConchaMovil } from './ConchaMovil'
 import { useIsMobile } from '../hooks/useIsMobile'
 
@@ -73,7 +73,8 @@ function ConchaTablet() {
   const orden: Orden = pos.borrador && pos.borrador.fecha === hoy
     ? pos.borrador
     : nuevaOrden(hoy, turno?.id ?? null, dispositivo)
-  const guardarOrden = (o: Orden) => setBorrador(o)
+  // Cada cambio recalcula los cargos del servicio (desechables para llevar, envío a domicilio)
+  const guardarOrden = (o: Orden) => setBorrador(ajustarCargos(o, cat.config))
 
   const [vista, setVista] = useState<Vista>('venta')
   const [forma, setForma] = useState<FormaUI>('efectivo')
@@ -255,15 +256,19 @@ function ConchaTablet() {
 
           <div className="dc-row" style={{ gap: 8 }}>
             {cat.config.servicios.aqui && <Chip on={orden.servicio === 'aqui'} onClick={() => guardarOrden({ ...orden, servicio: 'aqui' })}>Aquí</Chip>}
-            {cat.config.servicios.llevar && <Chip on={orden.servicio === 'llevar'} onClick={() => guardarOrden({ ...orden, servicio: 'llevar' })}>Para llevar</Chip>}
-            {cat.config.servicios.domicilio && <Chip on={orden.servicio === 'domicilio'} onClick={() => guardarOrden({ ...orden, servicio: 'domicilio' })}>A domicilio</Chip>}
+            {cat.config.servicios.llevar && <Chip on={orden.servicio === 'llevar'} onClick={() => guardarOrden({ ...orden, servicio: 'llevar' })}>Para llevar +{pesos(cat.config.cargoLlevar)}</Chip>}
+            {cat.config.servicios.domicilio && <Chip on={orden.servicio === 'domicilio'} onClick={() => guardarOrden({ ...orden, servicio: 'domicilio' })}>A domicilio +{pesos(cat.config.cargoDomicilio)}</Chip>}
           </div>
+          {orden.servicio === 'domicilio' && (
+            <input className="dc-input dc-input-chico" style={{ width: '100%', textAlign: 'left' }} placeholder="¿A dónde? Dirección o nombre (opcional)"
+              maxLength={160} value={orden.direccion ?? ''} onChange={e => guardarOrden({ ...orden, direccion: e.target.value || null })} />
+          )}
 
           <div className="dc-renglones">
             {orden.renglones.length === 0 && <p className="dc-vacia">Toca «+ Agregar» en un guiso para empezar la orden.</p>}
             {orden.renglones.map(r => (
               <div key={r.id}>
-                <button type="button" className="dc-renglon" onClick={() => setSel(sel === r.id ? null : r.id)}>
+                <button type="button" className="dc-renglon" onClick={() => !esCargo(r) && setSel(sel === r.id ? null : r.id)}>
                   <span className="dc-cant">{r.cantidad}</span>
                   <span className="dc-det">
                     <b>{r.nombre}</b>

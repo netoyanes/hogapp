@@ -1,7 +1,7 @@
 // Doña Concha · POS — utilidades compartidas entre la tablet y el celular.
 import { useEffect, useState } from 'react'
-import type { Catalogo, Orden, Renglon } from './types'
-import { turnoDelDia } from './logic'
+import type { Catalogo, Config, Orden, Renglon } from './types'
+import { CARGO_DOMICILIO, CARGO_LLEVAR, esCargo, turnoDelDia } from './logic'
 
 export function nuevaOrden(fecha: string, turnoId: string | null, dispositivo: string): Orden {
   return {
@@ -77,9 +77,29 @@ export function agregarComida(renglones: Renglon[], platilloId: string, nombre: 
 
 /** Segunda línea del renglón en la orden */
 export function detalleRenglon(r: Renglon): string {
+  if (r.platilloId === CARGO_LLEVAR) return 'Se cobra por cada comida para llevar'
+  if (r.platilloId === CARGO_DOMICILIO) return 'Una vez por orden'
   if (r.tipo === 'extra') return 'Extra'
   if (r.platilloId === COMIDA_DIA) return 'Precio fijo'
   if (r.platilloId === COMIDA_ESPECIAL) return 'Precio especial'
   return [r.colaboracionId ? 'Colaboración' : null, ...r.guarniciones.map(g => g.nombre), r.agua ? `Agua de ${r.agua.nombre.toLowerCase()}` : null]
     .filter(Boolean).join(' · ')
+}
+
+/**
+ * Pone (o quita) los cargos del servicio: para llevar, $20 por comida por los
+ * desechables; a domicilio, $70 por orden. Se recalcula cada vez que cambia la orden.
+ */
+export function ajustarCargos(o: Orden, c: Config): Orden {
+  const base = o.renglones.filter(r => !esCargo(r))
+  const previo = (id: string) => o.renglones.find(r => r.platilloId === id)?.id ?? crypto.randomUUID()
+  const comidas = base.filter(r => r.tipo === 'comida').reduce((n, r) => n + r.cantidad, 0)
+  const cargo = (platilloId: string, nombre: string, precio: number, cantidad: number): Renglon => ({
+    id: previo(platilloId), tipo: 'extra', platilloId, nombre, guarniciones: [], agua: null,
+    cantidad, precioUnit: precio, costoUnit: null, colaboracionId: null,
+  })
+  const cargos: Renglon[] = []
+  if (o.servicio === 'llevar' && (c.cargoLlevar ?? 0) > 0 && comidas > 0) cargos.push(cargo(CARGO_LLEVAR, 'Desechables para llevar', c.cargoLlevar, comidas))
+  if (o.servicio === 'domicilio' && (c.cargoDomicilio ?? 0) > 0 && base.length > 0) cargos.push(cargo(CARGO_DOMICILIO, 'Envío a domicilio', c.cargoDomicilio, 1))
+  return { ...o, renglones: [...base, ...cargos], costoEnvio: o.servicio === 'domicilio' && base.length > 0 ? (c.cargoDomicilio ?? 0) : 0 }
 }

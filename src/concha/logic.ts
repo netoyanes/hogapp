@@ -169,10 +169,16 @@ export function aplicado(d: Descuento): DescuentoAplicado {
  * - cliente frecuente: 100% de UNA comida completa (la de menor precio). No toca extras.
  * - sin cobro: todo (la orden no es venta; se registra como costo).
  */
+/** Cargos que se suman solos según el servicio (desechables, envío). No llevan descuento. */
+export const CARGO_LLEVAR = 'cargo-llevar'
+export const CARGO_DOMICILIO = 'cargo-domicilio'
+export const esCargo = (r: Renglon) => r.platilloId === CARGO_LLEVAR || r.platilloId === CARGO_DOMICILIO
+
 export function montoDescuento(renglones: Renglon[], d: DescuentoAplicado | null, desc?: Descuento): number {
   if (!d) return 0
   const sub = subtotal(renglones)
   if (d.tipo === 'sin_cobro') return sub
+  renglones = renglones.filter(r => !esCargo(r))   // el % no toca desechables ni envío
   if (d.tipo === 'cliente_frecuente') {
     const comidas = renglones.filter(r => r.tipo === 'comida')
     if (!comidas.length) return 0
@@ -181,7 +187,7 @@ export function montoDescuento(renglones: Renglon[], d: DescuentoAplicado | null
   }
   const base = desc?.aplicaAColaboracion === false
     ? subtotal(renglones.filter(r => !r.colaboracionId))
-    : sub
+    : subtotal(renglones)
   return Math.round(base * d.porcentaje / 100)
 }
 
