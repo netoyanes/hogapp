@@ -1,6 +1,7 @@
 // Doña Concha · POS — utilidades compartidas entre la tablet y el celular.
 import { useEffect, useState } from 'react'
-import type { Catalogo, Orden } from './types'
+import type { Catalogo, Orden, Renglon } from './types'
+import { turnoDelDia } from './logic'
 
 export function nuevaOrden(fecha: string, turnoId: string | null, dispositivo: string): Orden {
   return {
@@ -50,4 +51,35 @@ export function textoDescuento(orden: Orden, cat: Catalogo): string | null {
   if (d.tipo === 'cliente_frecuente') return 'Cliente frecuente · comida gratis'
   if (d.tipo === 'codigo') return `Código ${orden.codigoCapturado ?? ''} ${d.porcentaje}%`
   return `Descuento ${cat.descuentos.find(x => x.id === d.id)?.etiqueta ?? d.nombre}`
+}
+
+// ── Venta simple: dos botones (la comida cambia todos los días) ─────────────
+
+export const COMIDA_DIA = 'comida-dia'
+export const COMIDA_ESPECIAL = 'comida-especial'
+
+/** Precio de la comida del día: el del turno de hoy; si hoy no tiene (domingo, brunch sin precio), el de Comida */
+export function precioComidaDia(cat: Catalogo, fecha: string): number {
+  const hoy = turnoDelDia(cat, fecha)
+  if (hoy && hoy.precioBase > 0) return hoy.precioBase
+  return cat.turnos.find(t => t.id === 'comida')?.precioBase ?? 13000
+}
+
+/** Agrega una comida a la orden; si ya hay una igual (mismo tipo, nombre y precio) sube la cantidad */
+export function agregarComida(renglones: Renglon[], platilloId: string, nombre: string, precio: number): Renglon[] {
+  const igual = renglones.find(r => r.platilloId === platilloId && r.nombre === nombre && r.precioUnit === precio)
+  if (igual) return renglones.map(r => (r === igual ? { ...r, cantidad: r.cantidad + 1 } : r))
+  return [...renglones, {
+    id: crypto.randomUUID(), tipo: 'comida', platilloId, nombre, guarniciones: [], agua: null,
+    cantidad: 1, precioUnit: precio, costoUnit: null, colaboracionId: null,
+  }]
+}
+
+/** Segunda línea del renglón en la orden */
+export function detalleRenglon(r: Renglon): string {
+  if (r.tipo === 'extra') return 'Extra'
+  if (r.platilloId === COMIDA_DIA) return 'Precio fijo'
+  if (r.platilloId === COMIDA_ESPECIAL) return 'Precio especial'
+  return [r.colaboracionId ? 'Colaboración' : null, ...r.guarniciones.map(g => g.nombre), r.agua ? `Agua de ${r.agua.nombre.toLowerCase()}` : null]
+    .filter(Boolean).join(' · ')
 }

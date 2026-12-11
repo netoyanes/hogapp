@@ -3,25 +3,25 @@
 // falta. Usa las mismas reglas (logic.ts) y los mismos datos (store.ts) que la
 // tablet; funciona sin internet igual.
 //
-//   Menú → (toca un guiso) Armar comida → Menú … → Orden → Cobro → Listo
+//   Menú (Comida del día o Comida especial con su precio) → Orden → Cobro → Listo
 import { useEffect, useState } from 'react'
 import './concha.css'
 import type { Descuento, FormaPago, Orden, Pago, Renglon } from './types'
 import {
   aplicado, armarPagos, billetesSugeridos, comidasEnOrden, fechaLarga, fechaLocal, folioTxt,
-  menuDelDia, pesos, siguienteFolio, totales, turnoDelDia, type ItemDelDia, type ModoCobro,
+  pesos, siguienteFolio, totales, turnoDelDia, type ModoCobro,
 } from './logic'
 import { cobrarOrden, ErrorCobro, salirCaja, setBorrador, usePOS } from './store'
 import { subirPendientes, useSesion, useSincronizacion } from './sync'
 import { CorteCaja } from './CorteCaja'
-import { HojaCodigo, Logo } from './comun'
-import { nuevaOrden, textoDescuento, useAhora, useEnLinea, usePrecache } from './util'
+import { HojaCodigo, HojaEspecial, Logo } from './comun'
+import { agregarComida, COMIDA_DIA, COMIDA_ESPECIAL, detalleRenglon, nuevaOrden, precioComidaDia, textoDescuento, useAhora, useEnLinea, usePrecache } from './util'
 
-type Paso = 'menu' | 'armar' | 'orden' | 'descuento' | 'cobro' | 'listo' | 'corte'
+type Paso = 'menu' | 'orden' | 'descuento' | 'cobro' | 'listo' | 'corte'
 
 export function ConchaMovil() {
   const pos = usePOS()
-  const { catalogo: cat, existencias, ordenes, dispositivo } = pos
+  const { catalogo: cat, ordenes, dispositivo } = pos
   const ahora = useAhora()
   const enLinea = useEnLinea()
   usePrecache()
@@ -34,7 +34,7 @@ export function ConchaMovil() {
   const guardar = (o: Orden) => setBorrador(o)
 
   const [paso, setPaso] = useState<Paso>('menu')
-  const [guiso, setGuiso] = useState<ItemDelDia | null>(null)
+  const [hojaEspecial, setHojaEspecial] = useState(false)
   const [cobrada, setCobrada] = useState<Orden | null>(null)
   const [aviso, setAviso] = useState<{ msg: string; error?: boolean } | null>(null)
   const [hojaCodigo, setHojaCodigo] = useState(false)
@@ -47,13 +47,7 @@ export function ConchaMovil() {
   // Al cambiar de pantalla, empieza arriba
   useEffect(() => { document.querySelector('.dm-scroll')?.scrollTo(0, 0) }, [paso])
 
-  const enOrden: Record<string, number> = {}
-  for (const r of orden.renglones) enOrden[r.platilloId] = (enOrden[r.platilloId] ?? 0) + r.cantidad
-  const guisos = menuDelDia(cat, hoy, 'guiso', existencias, enOrden)
-  const guarniciones = menuDelDia(cat, hoy, 'guarnicion')
-  const aguas = menuDelDia(cat, hoy, 'agua')
-  const extras = menuDelDia(cat, hoy, 'extra')
-
+  const precioDia = precioComidaDia(cat, hoy)
   const desc = cat.descuentos.find(d => d.id === orden.descuento?.id)
   const tot = totales(orden.renglones, orden.descuento, turno, desc)
   const platillos = orden.renglones.reduce((n, r) => n + r.cantidad, 0)
@@ -64,32 +58,12 @@ export function ConchaMovil() {
 
   const avisar = (msg: string, error = false) => setAviso({ msg, error })
 
-  function agregarComida(item: ItemDelDia, gIds: string[], aguaId: string | null) {
-    const nombre = (lista: ItemDelDia[], id: string) => lista.find(x => x.platillo.id === id)?.platillo.nombre ?? id
-    const nuevo: Renglon = {
-      id: crypto.randomUUID(), tipo: 'comida', platilloId: item.platillo.id, nombre: item.platillo.nombre,
-      guarniciones: gIds.map(id => ({ id, nombre: nombre(guarniciones, id) })),
-      agua: aguaId ? { id: aguaId, nombre: nombre(aguas, aguaId) } : null,
-      cantidad: 1, precioUnit: item.precio!, costoUnit: item.costo, colaboracionId: item.colaboracion?.id ?? null,
-    }
-    const clave = (r: Renglon) => `${r.platilloId}|${r.guarniciones.map(g => g.id).join(',')}|${r.agua?.id ?? ''}`
-    const igual = orden.renglones.find(r => clave(r) === clave(nuevo))
-    guardar({ ...orden, renglones: igual ? orden.renglones.map(r => (r === igual ? { ...r, cantidad: r.cantidad + 1 } : r)) : [...orden.renglones, nuevo] })
-    setPaso('menu')
-    avisar(`Agregado: ${item.platillo.nombre}`)
-  }
-
-  function agregarExtra(item: ItemDelDia) {
-    if (item.precio == null) { avisar(`Falta definir el precio de ${item.platillo.nombre}`, true); return }
-    const igual = orden.renglones.find(r => r.tipo === 'extra' && r.platilloId === item.platillo.id)
-    guardar({ ...orden, renglones: igual
-      ? orden.renglones.map(r => (r === igual ? { ...r, cantidad: r.cantidad + 1 } : r))
-      : [...orden.renglones, { id: crypto.randomUUID(), tipo: 'extra', platilloId: item.platillo.id, nombre: item.platillo.nombre, guarniciones: [], agua: null, cantidad: 1, precioUnit: item.precio, costoUnit: item.costo, colaboracionId: null }] })
-    avisar(`Agregado: ${item.platillo.nombre}`)
+  function agregar(platilloId: string, nombre: string, precio: number) {
+    guardar({ ...orden, renglones: agregarComida(orden.renglones, platilloId, nombre, precio) })
+    avisar(`Agregado: ${nombre} · ${pesos(precio)}`)
   }
 
   function cambiarCantidad(r: Renglon, delta: number) {
-    if (delta > 0 && r.tipo === 'comida' && guisos.find(g => g.platillo.id === r.platilloId)?.agotado) { avisar(`Ya no quedan porciones de ${r.nombre}`, true); return }
     const cantidad = r.cantidad + delta
     const renglones = cantidad <= 0 ? orden.renglones.filter(x => x.id !== r.id) : orden.renglones.map(x => (x.id === r.id ? { ...x, cantidad } : x))
     guardar({ ...orden, renglones })
@@ -120,8 +94,6 @@ export function ConchaMovil() {
   let pantalla
   if (paso === 'corte') {
     pantalla = <div className="dm-scroll dm-vista-corte"><CorteCaja hoy={hoy} cajero={pos.sesionCaja?.userId ?? null} onVolver={() => setPaso('menu')} /></div>
-  } else if (paso === 'armar' && guiso) {
-    pantalla = <ArmarComida item={guiso} guarniciones={guarniciones} aguas={aguas} onCancelar={() => setPaso('menu')} onAgregar={(g, a) => agregarComida(guiso, g, a)} />
   } else if (paso === 'orden') {
     pantalla = (
       <>
@@ -140,7 +112,7 @@ export function ConchaMovil() {
             <div key={r.id} className="dm-renglon">
               <div className="dm-renglon-det">
                 <b>{r.nombre}</b>
-                <small>{r.tipo === 'extra' ? 'Extra' : [...r.guarniciones.map(g => g.nombre), r.agua ? `Agua de ${r.agua.nombre.toLowerCase()}` : 'Sin agua'].join(' · ')}</small>
+                <small>{detalleRenglon(r)}</small>
                 <strong>{pesos(r.precioUnit * r.cantidad)}</strong>
               </div>
               <div className="dm-cantidad">
@@ -228,37 +200,17 @@ export function ConchaMovil() {
             {sesion && errorSync && errorSync !== 'sin sesión' && <> · <b>No se pudo subir</b></>}
           </p>
 
-          {!turno ? (
-            <div className="dm-vacio">Hoy no hay servicio.</div>
-          ) : (
-            <>
-              <h1 className="dm-h1">TOCA UN GUISO</h1>
-              <p className="dm-ayuda">Incluye dos guarniciones y agua de sabor.</p>
-              {guisos.map(g => (
-                <button key={g.menu.id} type="button" className={'dm-guiso' + (g.agotado ? ' is-agotado' : '')} disabled={g.agotado}
-                  onClick={() => {
-                    if (!g.precio) { avisar(`Falta definir el precio de ${g.platillo.nombre}`, true); return }
-                    setGuiso(g); setPaso('armar')
-                  }}>
-                  <span className="dm-guiso-nombre">{g.platillo.nombre}</span>
-                  <span className="dm-guiso-info">{g.agotado ? 'AGOTADO' : g.quedan == null ? g.etiqueta : `Quedan ${g.quedan}`}</span>
-                  <span className="dm-guiso-precio">{g.precio ? pesos(g.precio) : '—'}</span>
-                </button>
-              ))}
-              {extras.length > 0 && (
-                <>
-                  <p className="dm-paso">EXTRAS <span>· se cobran aparte</span></p>
-                  <div className="dm-extras">
-                    {extras.map(x => (
-                      <button key={x.platillo.id} type="button" className="dm-opcion" onClick={() => agregarExtra(x)}>
-                        {x.platillo.nombre}{x.precio != null ? ` · ${pesos(x.precio)}` : ''}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </>
-          )}
+          <h1 className="dm-h1">¿QUÉ VA A COMER?</h1>
+          <button type="button" className="dm-guiso" onClick={() => agregar(COMIDA_DIA, 'Comida del día', precioDia)}>
+            <span className="dm-guiso-nombre">Comida del día</span>
+            <span className="dm-guiso-info">Toca una vez por cada comida</span>
+            <span className="dm-guiso-precio">{pesos(precioDia)}</span>
+          </button>
+          <button type="button" className="dm-guiso" onClick={() => setHojaEspecial(true)}>
+            <span className="dm-guiso-nombre">Comida especial</span>
+            <span className="dm-guiso-info">Tú pones el precio</span>
+            <span className="dm-guiso-precio">$ ?</span>
+          </button>
         </div>
         <div className="dm-abajo">
           {platillos > 0
@@ -272,6 +224,10 @@ export function ConchaMovil() {
   return (
     <div className="dc dm">
       {pantalla}
+      {hojaEspecial && (
+        <HojaEspecial onCerrar={() => setHojaEspecial(false)}
+          onAgregar={(nombre, precio) => { setHojaEspecial(false); agregar(COMIDA_ESPECIAL, nombre, precio) }} />
+      )}
       {hojaCodigo && (
         <HojaCodigo descuentos={cat.descuentos.filter(d => d.activo && d.tipo === 'codigo')} onCerrar={() => setHojaCodigo(false)}
           onAplicar={(d, codigo) => { setHojaCodigo(false); elegirDescuento(d, codigo) }} />
@@ -279,53 +235,6 @@ export function ConchaMovil() {
       {/* «Agregado» solo en el menú; los errores en cualquier pantalla */}
       {aviso && (aviso.error || paso === 'menu') && <div className={'dc-toast dm-toast' + (aviso.error ? ' is-error' : '')} role="status">{aviso.msg}</div>}
     </div>
-  )
-}
-
-/** Paso 2: dos guarniciones y agua. El botón dice qué falta. */
-function ArmarComida({ item, guarniciones, aguas, onCancelar, onAgregar }: {
-  item: ItemDelDia; guarniciones: ItemDelDia[]; aguas: ItemDelDia[]
-  onCancelar: () => void; onAgregar: (guarniciones: string[], agua: string | null) => void
-}) {
-  const [sel, setSel] = useState<string[]>([])
-  const [agua, setAgua] = useState<string | null | undefined>(undefined) // null = sin agua
-  const faltan = 2 - sel.length
-  const toggle = (id: string) => setSel(s => (s.includes(id) ? s.filter(x => x !== id) : s.length < 2 ? [...s, id] : s))
-  const listo = faltan === 0 && agua !== undefined
-  return (
-    <>
-      <div className="dm-scroll">
-        <button type="button" className="dm-atras" onClick={onCancelar}>← Cancelar</button>
-        <h1 className="dm-h1">{item.platillo.nombre}</h1>
-        <p className="dm-ayuda">{pesos(item.precio!)} · comida completa</p>
-
-        <p className="dm-paso">1. ELIGE 2 GUARNICIONES <span>· {sel.length} de 2</span></p>
-        {guarniciones.map(g => {
-          const on = sel.includes(g.platillo.id)
-          return (
-            <button key={g.platillo.id} type="button" className={'dm-opcion dm-ancha' + (on ? ' is-on' : '')}
-              disabled={!on && faltan === 0} onClick={() => toggle(g.platillo.id)}>
-              <span className="dm-check">{on ? '✓' : ''}</span>{g.platillo.nombre}
-            </button>
-          )
-        })}
-
-        <p className="dm-paso">2. AGUA DE SABOR</p>
-        {aguas.map(a => (
-          <button key={a.platillo.id} type="button" className={'dm-opcion dm-ancha' + (agua === a.platillo.id ? ' is-on' : '')} onClick={() => setAgua(a.platillo.id)}>
-            <span className="dm-check">{agua === a.platillo.id ? '✓' : ''}</span>{a.platillo.nombre}
-          </button>
-        ))}
-        <button type="button" className={'dm-opcion dm-ancha' + (agua === null ? ' is-on' : '')} onClick={() => setAgua(null)}>
-          <span className="dm-check">{agua === null ? '✓' : ''}</span>Sin agua
-        </button>
-      </div>
-      <div className="dm-abajo">
-        <button type="button" className="dm-principal" disabled={!listo} onClick={() => onAgregar(sel, agua ?? null)}>
-          {faltan > 0 ? `Falta${faltan === 2 ? 'n 2 guarniciones' : ' 1 guarnición'}` : agua === undefined ? 'Falta elegir el agua' : `AGREGAR · ${pesos(item.precio!)}`}
-        </button>
-      </div>
-    </>
   )
 }
 
