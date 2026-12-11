@@ -14,8 +14,13 @@ export type MenuFicha = {
 
 /** Menú actual de la cocina: sale arriba en el landing. Cámbialo aquí cuando cambie. */
 export const HOY = {
-  guisos: ['Marlín ranchero', 'Pollo oriental', 'Bistec con papas'],
-  incluye: ['2 guarniciones a elegir', 'Verduras al vapor', 'Arrocito', 'Agua'],
+  dia: 'Viernes 11 de diciembre',
+  horario: 'Comida · 12:00 a 4:30 PM',
+  guisos: ['Marlín ranchero', 'Chuleta en salsa verde', 'Bistec ranchero'],
+  guarniciones: ['Verduras al vapor', 'Arroz', 'Frijoles'],
+  precio: '$130',
+  incluye: 'Comida completa · incluye agua de sabor',
+  nota: 'Aquí y para llevar',
 }
 
 export const MENUS: MenuFicha[] = [

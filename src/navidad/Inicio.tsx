@@ -120,6 +120,7 @@ export function Inicio() {
           <div className="flex flex-col gap-[4px]">
             <h2 id="t-hoy" className="seccion">MENÚ ACTUAL</h2>
             <p className="m-0 font-titulo text-[30px] leading-[1] text-rojo uppercase lg:text-[48px]">Hoy la tía hizo</p>
+            <p className="m-0 text-[15px] font-bold text-azul uppercase tracking-[.04em]">{HOY.dia} · {HOY.horario}</p>
           </div>
           <ol className="m-0 grid list-none gap-[12px] p-0 lg:grid-cols-3 lg:gap-[20px]">
             {HOY.guisos.map((g, i) => (
@@ -129,15 +130,20 @@ export function Inicio() {
               </li>
             ))}
           </ol>
-          <div className="flex flex-col gap-[12px] rounded-[22px] bg-card px-[18px] py-[18px] lg:flex-row lg:items-center lg:justify-between lg:px-[24px]">
-            <div className="flex flex-col gap-[8px]">
-              <p className="etq m-0">Cada plato viene con</p>
+          <div className="grid gap-[12px] lg:grid-cols-[1fr_auto] lg:gap-[20px]">
+            <div className="flex flex-col gap-[8px] rounded-[22px] bg-card px-[18px] py-[18px] lg:justify-center lg:px-[24px]">
+              <p className="etq m-0">Guarniciones</p>
               <ul className="m-0 flex list-none flex-wrap gap-[8px] p-0">
-                {HOY.incluye.map((x) => <li key={x} className="chip">{x}</li>)}
+                {HOY.guarniciones.map((x) => <li key={x} className="chip">{x}</li>)}
               </ul>
             </div>
-            <a href={WA_PEDIR} target="_blank" rel="noopener noreferrer" className="boton gap-[8px] self-start bg-[#1FAF54] px-[22px] py-[14px] text-[15px] lg:self-auto"><IconoWA /> Pedir por WhatsApp</a>
+            <div className="flex flex-col items-center gap-[6px] rounded-[22px] bg-azul px-[24px] py-[18px] text-center text-card lg:min-w-[320px]">
+              <p className="m-0 text-[12px] font-bold uppercase tracking-[.08em] text-canvas">{HOY.incluye}</p>
+              <p className="m-0 font-titulo text-[44px] leading-none">{HOY.precio}</p>
+              <p className="m-0 font-tia text-[26px] leading-none">{HOY.nota}</p>
+            </div>
           </div>
+          <a href={WA_PEDIR} target="_blank" rel="noopener noreferrer" className="boton gap-[8px] self-start bg-[#1FAF54] px-[22px] py-[14px] text-[15px]"><IconoWA /> Pedir por WhatsApp</a>
         </section>
 
         {/* Menú navideño destacado */}
