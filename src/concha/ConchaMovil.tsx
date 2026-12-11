@@ -9,13 +9,13 @@ import './concha.css'
 import type { Descuento, FormaPago, Orden, Pago, Renglon } from './types'
 import {
   aplicado, armarPagos, billetesSugeridos, comidasEnOrden, fechaLarga, fechaLocal, folioTxt,
-  pesos, siguienteFolio, totales, turnoDelDia, type ModoCobro,
+  esCargo, pesos, siguienteFolio, totales, turnoDelDia, type ModoCobro,
 } from './logic'
 import { cobrarOrden, ErrorCobro, salirCaja, setBorrador, usePOS } from './store'
 import { subirPendientes, useSesion, useSincronizacion } from './sync'
 import { CorteCaja } from './CorteCaja'
 import { HojaCodigo, HojaEspecial, Logo } from './comun'
-import { agregarComida, COMIDA_DIA, COMIDA_ESPECIAL, detalleRenglon, nuevaOrden, precioComidaDia, textoDescuento, useAhora, useEnLinea, usePrecache } from './util'
+import { agregarComida, ajustarCargos, COMIDA_DIA, COMIDA_ESPECIAL, detalleRenglon, nuevaOrden, precioComidaDia, textoDescuento, useAhora, useEnLinea, usePrecache } from './util'
 
 type Paso = 'menu' | 'orden' | 'descuento' | 'cobro' | 'listo' | 'corte'
 
@@ -31,7 +31,8 @@ export function ConchaMovil() {
   const turno = turnoDelDia(cat, hoy)
 
   const orden: Orden = pos.borrador && pos.borrador.fecha === hoy ? pos.borrador : nuevaOrden(hoy, turno?.id ?? null, dispositivo)
-  const guardar = (o: Orden) => setBorrador(o)
+  // Cada cambio recalcula los cargos del servicio (desechables para llevar, envío a domicilio)
+  const guardar = (o: Orden) => setBorrador(ajustarCargos(o, cat.config))
 
   const [paso, setPaso] = useState<Paso>('menu')
   const [hojaEspecial, setHojaEspecial] = useState(false)
@@ -50,7 +51,7 @@ export function ConchaMovil() {
   const precioDia = precioComidaDia(cat, hoy)
   const desc = cat.descuentos.find(d => d.id === orden.descuento?.id)
   const tot = totales(orden.renglones, orden.descuento, turno, desc)
-  const platillos = orden.renglones.reduce((n, r) => n + r.cantidad, 0)
+  const platillos = orden.renglones.filter(r => !esCargo(r)).reduce((n, r) => n + r.cantidad, 0)
   const folio = siguienteFolio(ordenes, hoy)
   const cajaCerrada = pos.cortes.some(c => c.fecha === hoy)
   const porSubir = ordenes.filter(o => !o.sincronizada).length + pos.gastos.filter(g => !g.sincronizado).length + pos.cortes.filter(c => !c.sincronizado).length
@@ -102,10 +103,17 @@ export function ConchaMovil() {
           <h1 className="dm-h1">ORDEN {folioTxt(folio)}</h1>
 
           <p className="dm-paso">¿PARA DÓNDE ES?</p>
-          <div className="dm-dos">
+          <div className="dm-tres">
             <button type="button" className={'dm-opcion' + (orden.servicio === 'aqui' ? ' is-on' : '')} onClick={() => guardar({ ...orden, servicio: 'aqui' })}>Aquí</button>
-            <button type="button" className={'dm-opcion' + (orden.servicio === 'llevar' ? ' is-on' : '')} onClick={() => guardar({ ...orden, servicio: 'llevar' })}>Para llevar</button>
+            <button type="button" className={'dm-opcion' + (orden.servicio === 'llevar' ? ' is-on' : '')} onClick={() => guardar({ ...orden, servicio: 'llevar' })}>Para llevar<small>+{pesos(cat.config.cargoLlevar)} c/u</small></button>
+            {cat.config.servicios.domicilio && (
+              <button type="button" className={'dm-opcion' + (orden.servicio === 'domicilio' ? ' is-on' : '')} onClick={() => guardar({ ...orden, servicio: 'domicilio' })}>A domicilio<small>+{pesos(cat.config.cargoDomicilio)}</small></button>
+            )}
           </div>
+          {orden.servicio === 'domicilio' && (
+            <input className="dc-input" style={{ textTransform: 'none', fontSize: 17 }} placeholder="¿A dónde? Dirección o nombre (opcional)"
+              maxLength={160} value={orden.direccion ?? ''} onChange={e => guardar({ ...orden, direccion: e.target.value || null })} />
+          )}
 
           <p className="dm-paso">LO QUE PIDIÓ</p>
           {orden.renglones.map(r => (
@@ -115,11 +123,11 @@ export function ConchaMovil() {
                 <small>{detalleRenglon(r)}</small>
                 <strong>{pesos(r.precioUnit * r.cantidad)}</strong>
               </div>
-              <div className="dm-cantidad">
+              {!esCargo(r) && <div className="dm-cantidad">
                 <button type="button" onClick={() => cambiarCantidad(r, -1)} aria-label={`Uno menos de ${r.nombre}`}>{r.cantidad === 1 ? '✕' : '−'}</button>
                 <span>{r.cantidad}</span>
                 <button type="button" onClick={() => cambiarCantidad(r, 1)} aria-label={`Uno más de ${r.nombre}`}>+</button>
-              </div>
+              </div>}
             </div>
           ))}
 

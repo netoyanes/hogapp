@@ -313,3 +313,6 @@
 .da-caja .dm-dos .dm-opcion { text-align: center; }
 .da-caja .dm-principal:disabled { background: var(--dc-card); }
 .da-caja .dc-input { text-transform: none; }
+.dm-tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dm-tres .dm-opcion { text-align: center; padding: 10px 6px; font-size: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.dm-tres .dm-opcion small { font-weight: 600; font-size: 12px; opacity: .85; }

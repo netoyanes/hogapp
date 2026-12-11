@@ -43,7 +43,15 @@ function nuevo(): EstadoPOS {
 function cargar(): EstadoPOS {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return { gastos: [], cortes: [], sesionCaja: null, cajeros: [], ...JSON.parse(raw) } as EstadoPOS
+    if (raw) {
+      const e = { gastos: [], cortes: [], sesionCaja: null, cajeros: [], ...JSON.parse(raw) } as EstadoPOS
+      // Tablets que ya tenían datos: cargos de para llevar y domicilio (y domicilio activo)
+      if (e.catalogo.config.cargoLlevar == null) {
+        const c = e.catalogo.config
+        e.catalogo = { ...e.catalogo, config: { ...c, cargoLlevar: 2000, cargoDomicilio: 7000, servicios: { ...c.servicios, domicilio: true } } }
+      }
+      return e
+    }
   } catch { /* almacenamiento bloqueado o dañado: arranca limpio */ }
   return nuevo()
 }
