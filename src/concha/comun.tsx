@@ -50,3 +50,33 @@ export function HojaCodigo({ descuentos, onCerrar, onAplicar }: {
     </div>
   )
 }
+
+/** Comida especial: el precio cambia cada vez, se captura aquí. El nombre es opcional. */
+export function HojaEspecial({ onCerrar, onAgregar }: { onCerrar: () => void; onAgregar: (nombre: string, precioCentavos: number) => void }) {
+  const [nombre, setNombre] = useState('')
+  const [precio, setPrecio] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  function agregar() {
+    const p = Math.round(parseFloat(precio.replace(/[^\d.]/g, '')) * 100)
+    if (!p || p <= 0) { setError('Escribe el precio'); return }
+    if (p > 1000000) { setError('Revisa el precio'); return }
+    onAgregar(nombre.trim() || 'Comida especial', p)
+  }
+  return (
+    <div className="dc-velo" onClick={onCerrar}>
+      <div className="dc-hoja" onClick={e => e.stopPropagation()}>
+        <h3>Comida especial</h3>
+        <p>¿Cuánto cuesta hoy? Si quieres, escribe qué es.</p>
+        <input className="dc-input" style={{ textTransform: 'none' }} inputMode="decimal" autoFocus placeholder="Precio  $"
+          value={precio} onChange={e => { setPrecio(e.target.value); setError(null) }} onKeyDown={e => e.key === 'Enter' && agregar()} />
+        <input className="dc-input" style={{ textTransform: 'none', fontSize: 17 }} placeholder="¿Qué es? (opcional)" maxLength={60}
+          value={nombre} onChange={e => setNombre(e.target.value)} onKeyDown={e => e.key === 'Enter' && agregar()} />
+        {error && <p style={{ color: 'var(--dc-primary)' }}>{error}</p>}
+        <div className="dc-hoja-btns">
+          <button type="button" className="dc-pago" onClick={onCerrar}>Cancelar</button>
+          <button type="button" className="dc-pago is-on" onClick={agregar}>Agregar</button>
+        </div>
+      </div>
+    </div>
+  )
+}
