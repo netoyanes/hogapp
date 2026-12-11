@@ -1,6 +1,40 @@
 {
   "rewrites": [
     {
+      "source": "/privacy",
+      "has": [
+        {
+          "type": "host",
+          "value": "artweek.mx"
+        }
+      ],
+      "destination": "/artweek/privacy.html"
+    },
+    {
+      "source": "/privacidad",
+      "has": [
+        {
+          "type": "host",
+          "value": "artweek.mx"
+        }
+      ],
+      "destination": "/artweek/privacidad.html"
+    },
+    {
+      "source": "/((?!api/|assets/|artweek/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "artweek.mx"
+        }
+      ],
+      "destination": "/artweek/index.html"
+    },
+    {
+      "source": "/artweek",
+      "destination": "/artweek/index.html"
+    },
+    {
       "source": "/r/:code",
       "destination": "https://ksxgxdewrwoslpnvvqnm.supabase.co/functions/v1/og-share?kind=r&code=:code"
     },
@@ -175,6 +209,33 @@
         {
           "key": "Content-Type",
           "value": "text/html; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/AW-(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/api/signup",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
         }
       ]
     }

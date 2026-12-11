@@ -9,6 +9,8 @@ export const config = { matcher: '/' }
 const INICIO: Record<string, string> = {
   'perlaescondida.hog-group.com': '/perla.html',
   'donaconcha.hog-group.com': '/donaconcha.html',
+  // Art Week MX: landing estática (public/artweek). www → apex lo hace el dominio en Vercel.
+  'artweek.mx': '/artweek/index.html',
 }
 
 export default function middleware(request: Request) {

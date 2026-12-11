@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Art Week MX 2027</title>
+<meta name="description" content="When was the last time you escaped? Art Week MX · 28.01 — 07.02.2027 · CDMX">
+<meta property="og:title" content="Art Week MX 2027">
+<meta property="og:description" content="When was the last time you escaped? · ¿Cuándo fue la última vez que escapaste?">
+<meta property="og:image" content="https://artweek.mx/assets/AW-og-1200x630.jpg">
+<meta property="og:url" content="https://artweek.mx/">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://artweek.mx/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0E0D0C">
+<link rel="icon" href="assets/AW-favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,700&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
+<!--
+  ART WEEK MX · Landing page v1 (bilingual EN/ES)
+  Single file. Needs only the /assets folder next to it.
+  To connect the sign-up form: set FORM_ENDPOINT in the <script>
+ at the bottom. See README.md.
+  Brand: ink #0E0D0C · paper #F2ECE2 · Sun Glare #EDFF00 (signal) · no second colour. No grey.
+-->
+<style>
+  :root{--ink:#0E0D0C;--paper:#F2ECE2;--signal:#EDFF00;--hover:#EDFF00}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--ink);color:var(--paper);font-family:"DM Mono",ui-monospace,monospace;overflow-x:hidden}
+  ::selection{background:var(--paper);color:var(--ink)}
+
+  /* hero */
+  .hero{position:relative;min-height:100svh;overflow:hidden;display:flex;align-items:center}
+  .wash{position:absolute;inset:-10%;width:120%;height:120%;object-fit:cover;filter:blur(48px) brightness(.34) saturate(1.2);transform:scale(1.1)}
+  .portal{position:absolute;top:50%;right:6vw;height:96svh;aspect-ratio:530/850;transform:translateY(-50%);object-fit:cover;filter:brightness(.8) saturate(1.1);
+          -webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 55%,transparent 100%)}
+  .veil{position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,13,12,.88) 0%,rgba(14,13,12,.5) 45%,rgba(14,13,12,0) 75%)}
+  .grain{position:absolute;inset:-50%;opacity:.16;mix-blend-mode:overlay;pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+  /* top bar: mark + language toggle */
+  .top{position:absolute;z-index:3;top:24px;left:7vw;right:7vw;display:flex;justify-content:space-between;align-items:center}
+  .mark{display:flex;align-items:center;gap:0;color:var(--paper);text-decoration:none;font-family:"Archivo",sans-serif;font-weight:700;font-stretch:125%;font-size:20px;letter-spacing:.02em}
+  .mark .mc{display:inline-block;width:.36em;height:.72em;background:var(--signal);margin-left:.06em}
+  .mark small{font-size:.42em;letter-spacing:.16em;margin-left:.2em;align-self:flex-end;margin-bottom:.22em}
+  .lang{display:flex;gap:4px;font-size:12px;letter-spacing:.24em}
+  .lang button{background:none;border:0;color:var(--paper);font:inherit;letter-spacing:inherit;cursor:pointer;padding:8px 6px;border-bottom:1px solid transparent}
+  .lang button[aria-pressed="true"]{color:var(--signal);border-bottom-color:var(--signal)}
+  .lang button:hover{color:var(--hover)}
+  .lang span{padding:8px 0}
+
+  /* copy */
+  .copy{position:relative;z-index:2;width:min(660px,100%);padding:0 16px 0 7vw}
+  .lead{display:block;font-weight:400;font-size:clamp(13px,1.1vw,16px);letter-spacing:.2em;text-transform:uppercase}
+  .endings{position:relative;height:clamp(84px,7.4vw,124px);margin-top:14px}
+  .end{position:absolute;inset:0;white-space:nowrap;font-family:"Archivo",sans-serif;font-weight:700;font-stretch:125%;text-transform:uppercase;font-size:clamp(22px,2.5vw,42px);line-height:1.12;letter-spacing:.01em}
+  .p{color:var(--signal)}
+  .k{text-shadow:var(--split);filter:blur(.5px)}   /* ember / cyan split: dark only */
+  .cursor{display:inline-block;width:.5em;height:.82em;background:var(--signal);vertical-align:-.04em;margin-left:.12em}
+
+  /* form */
+  form{margin-top:clamp(36px,4vw,56px);max-width:460px}
+  .hook{font-size:12px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:16px}
+  .field{display:flex;align-items:center;border-bottom:1px solid var(--paper);transition:border-color .3s}
+  .field:focus-within{border-color:var(--hover)}
+  .field span{font-size:11px;letter-spacing:.18em;text-transform:uppercase;width:84px;flex:none}
+  .field input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--paper);font:inherit;font-size:17px;padding:14px 0;letter-spacing:.02em}
+  .field + .field{margin-top:4px}
+  .consent{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:11px;line-height:1.55;letter-spacing:.02em;cursor:pointer}
+  .consent input{accent-color:var(--signal);margin-top:2px;flex:none}
+  .consent + .consent{margin-top:10px}
+  .submit{margin-top:24px;background:none;border:1px solid var(--paper);color:var(--paper);font-family:"Archivo",sans-serif;font-weight:700;font-stretch:125%;
+          font-size:14px;letter-spacing:.3em;text-transform:uppercase;padding:15px 26px;cursor:pointer;transition:all .3s}
+  .submit:hover,.submit:focus-visible{background:none;border-color:var(--hover);color:var(--hover);outline:0}
+  .submit[disabled]{cursor:wait}
+  .note{margin-top:14px;font-size:12px;letter-spacing:.06em;color:var(--hover);min-height:1em}
+  .done{display:none;margin-top:clamp(36px,4vw,56px);font-family:"Archivo",sans-serif;font-weight:700;font-stretch:125%;font-size:clamp(18px,1.6vw,24px);text-transform:uppercase;letter-spacing:.04em;line-height:1.35}
+  .done b{font-weight:700;color:var(--signal)}
+  .sent form{display:none}.sent .done{display:block}
+
+  .foot{position:absolute;z-index:2;left:7vw;right:16px;bottom:28px;font-size:11px;letter-spacing:.32em;text-transform:uppercase}
+  .hp{position:absolute;left:-9999px}
+  .privacy{margin-top:10px;font-size:11px;letter-spacing:.06em}
+  .privacy a{color:var(--paper);text-underline-offset:3px}
+  .privacy a:hover{color:var(--hover)}
+
+  @media (max-width:820px){
+    .portal{right:50%;transform:translate(50%,-50%);height:100svh;opacity:.7}
+    .veil{background:rgba(14,13,12,.58)}
+    .top{left:16px;right:16px;top:18px}
+    .copy{padding:110px 16px 120px}
+    .foot{left:16px;letter-spacing:.18em;font-size:10px}
+    .end{font-size:clamp(17px,4.8vw,30px)}
+    .endings{height:clamp(64px,17vw,92px)}
+  }
+  @media (prefers-reduced-motion:reduce){.wash,.portal{display:none}.hero{background:url("assets/AW-tunnel-still.webp") right center/contain no-repeat var(--ink)}.hero[data-bg="fur"]{background-image:url("assets/AW-fur-still.jpg")}}
+  .chev{display:inline-block;height:.9em;width:.52em;vertical-align:-.1em;margin-right:.3em;overflow:visible}
+  .chev polyline{fill:none;stroke:currentColor;stroke-width:11;stroke-linecap:square;stroke-linejoin:miter}
+</style>
+</head>
+<body>
+<main class="hero" id="hero">
+  <video class="wash"   data-bg src="assets/AW-tunnel-loop.mp4" autoplay muted loop playsinline aria-hidden="true"></video>
+  <video class="portal" data-bg src="assets/AW-tunnel-loop.mp4" autoplay muted loop playsinline aria-hidden="true"></video>
+  <script>
+  /* BACKGROUND: "tunnel" (multicolour, teaser phase) or "fur" (white rabbit, after the theme reveal). Preview with ?bg=fur */
+  const BACKGROUND = new URLSearchParams(location.search).get('bg') || "tunnel";
+  if (BACKGROUND === "fur") document.querySelectorAll('video[data-bg]').forEach(v => { v.src = "assets/AW-fur-loop.mp4"; });
+  document.getElementById('hero').dataset.bg = BACKGROUND;   /* reduced-motion still follows the background */
+  </script>
+  <div class="veil"></div><div class="grain" id="grain"></div>
+
+  <header class="top">
+    <a class="mark" href="./" aria-label="Art Week MX"><span class="p"><svg class="chev" viewBox="0 0 30 52" aria-hidden="true"><polyline points="6,6 24,26 6,46"/></svg></span>AW<span class="mc"></span><small>MX</small></a>
+    <nav class="lang" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">EN</button><span>/</span><button type="button" data-lang="es" aria-pressed="false">ES</button>
+    </nav>
+  </header>
+
+  <div class="copy">
+    <h1 class="lead" data-t="lead">When was the last time</h1>
+    <div class="endings" id="endings"></div>
+
+    <form id="signup" name="aw-first-details" method="POST" novalidate>
+      <input type="hidden" name="language" id="f-lang" value="en">
+      <input type="hidden" name="source" value="landing-v1">
+      <input type="hidden" name="consent_version" value="2026-12-07">
+      <p class="hp"><label>Leave empty <input name="company" tabindex="-1" autocomplete="off"></label></p>
+      <p class="hook" data-t="hook">The programme goes to this list first.</p>
+      <label class="field"><span data-t="email">Email</span><input type="email" name="email" autocomplete="email" required></label>
+      <label class="field"><span data-t="phone">Phone</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel"></label>
+      <label class="consent"><input type="checkbox" name="email_optin" value="yes"><span data-t="cEmail">Email me the programme and news.</span></label>
+      <label class="consent"><input type="checkbox" name="wa_optin" value="yes"><span data-t="cWa">Send me updates on WhatsApp.</span></label>
+      <label class="consent"><input type="checkbox" name="sms_optin" value="yes"><span data-t="cSms">Text me Art Week MX updates. Up to ~20 msgs. Msg &amp; data rates may apply. Reply STOP to cancel, HELP for help.</span></label>
+      <p class="privacy"><a href="/privacy" id="privacy-link" data-t="privacy">Privacy notice</a></p>
+      <button class="submit" type="submit"><span class="p"><svg class="chev" viewBox="0 0 30 52" aria-hidden="true"><polyline points="6,6 24,26 6,46"/></svg></span><span data-t="follow">Follow</span></button>
+      <p class="note" id="note" role="status" aria-live="polite"></p>
+    </form>
+    <p class="done" role="status" data-t="done" data-html>You followed.<br><b>Watch your inbox.</b></p>
+  </div>
+
+  <div class="foot">Art Week MX · 28.01 — 07.02.2027 · CDMX</div>
+</main>
+
+<script>
+/* ============================================================
+   1) CONNECT THE FORM HERE
+   Leave empty to use Netlify Forms (works automatically on Netlify).
+   Otherwise paste the URL that should receive sign-ups, e.g.
+   a Formspree form, a Klaviyo/Mailchimp endpoint via your backend,
+   a Google Apps Script web app, or your own API route.
+   Fields sent: email, phone, email_optin / wa_optin / sms_optin ("yes" or empty),
+   language ("en"/"es"), source, consent_version. None of the boxes is pre-ticked.
+   Brevo: point FORM_ENDPOINT at your own backend route that calls POST /v3/contacts.
+   Never put the Brevo API key in this page.
+   ============================================================ */
+const FORM_ENDPOINT = "/api/signup";   // serverless route (api/signup.js) → Brevo
+const SEND_AS_JSON  = true;            // true = JSON body, false = standard form post
+const PRIVACY_URL   = { en: "/privacy", es: "/privacidad" };   // link to the privacy notice (required in Mexico)
+
+/* ============================================================
+   2) COPY · English + Spanish
+   [word] = key word (gets the blur) · | = line break
+   ============================================================ */
+const COPY = {
+  en: {
+    lead: "When was the last time",
+    endings: ["you|[escaped?]", "you couldn't|[believe] your eyes?", "you|[trusted] your gut?", "you got|[lost] on purpose?"],
+    hook: "The programme goes to this list first.",
+    email: "Email", phone: "Phone",
+    cEmail: "Email me the programme and news.",
+    cWa: "Send me updates on WhatsApp.",
+    cSms: "Text me Art Week MX updates. Up to ~20 msgs. Msg & data rates may apply. Reply STOP to cancel, HELP for help.",
+    follow: "Follow",
+    done: "You followed.<br><b>Watch your inbox.</b>",
+    errEmail: "Add an email so we can find you.",
+    errOptin: "Tick the email box so we can send you first details.",
+    errConsent: "Tick WhatsApp or SMS if you want messages, or clear the phone field.",
+    errSend: "Something glitched. Try again in a moment.",
+    privacy: "Privacy notice",
+    title: "Art Week MX 2027", aria: "When was the last time you escaped?"
+  },
+  es: {
+    lead: "¿Cuándo fue la última vez",
+    endings: ["que|[escapaste?]", "que no podías|[creer] lo que veías?", "que|[confiaste] en ti?", "que te|[perdiste] a propósito?"],
+    hook: "El programa llega primero a esta lista.",
+    email: "Correo", phone: "Teléfono",
+    cEmail: "Envíame el programa y noticias por correo.",
+    cWa: "Envíame avisos por WhatsApp.",
+    cSms: "Quiero recibir avisos de Art Week MX por SMS. Hasta ~20 mensajes. Pueden aplicar tarifas. Responde ALTO o BAJA para cancelar.",
+    follow: "Seguir",
+    done: "Seguiste la señal.<br><b>Revisa tu correo.</b>",
+    errEmail: "Escribe tu correo para encontrarte.",
+    errOptin: "Marca la casilla de correo para recibir los primeros detalles.",
+    errConsent: "Marca WhatsApp o SMS si quieres mensajes, o borra el teléfono.",
+    errSend: "Algo falló. Inténtalo de nuevo en un momento.",
+    privacy: "Aviso de privacidad",
+    title: "Art Week MX 2027", aria: "¿Cuándo fue la última vez que escapaste?"
+  }
+};
+
+/* ---------- language ---------- */
+const pick = () => {
+  const q = new URLSearchParams(location.search).get('lang');
+  if (q === 'en' || q === 'es') return q;
+  try { const s = localStorage.getItem('aw-lang'); if (s === 'en' || s === 'es') return s; } catch (e) {}
+  return (navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en';
+};
+let LANG = pick();
+
+/* ---------- typing animation ---------- */
+const HOLD = [3.2, 2.6, 2.6, 3.2];
+const tok = s => { const o = []; let k = false; for (const c of s) { if (c === '[') { k = true; continue } if (c === ']') { k = false; continue } o.push(c === '|' ? { br: 1 } : { c, k }) } return o };
+const rnd = n => { const x = Math.sin(n * 91.345 + 7.13) * 43758.5453; return x - Math.floor(x) };
+let ENDS, KF, LOOP, t0;
+function buildTimeline() {
+  ENDS = COPY[LANG].endings.map(tok); KF = []; let t = 0, seed = 1;
+  const push = (e, n, ty) => KF.push([t, e, n, ty]);
+  push(0, 0, false);
+  ENDS.forEach((tk, e) => { t += 0.3;
+    for (let i = 1; i <= tk.length; i++) { const x = tk[i - 1]; t += x.br ? 0.22 : 0.06 + rnd(seed++) * 0.06 + (x.c === ' ' ? 0.05 : 0); push(e, i, true) }
+    t += HOLD[e]; push(e, tk.length, false);
+    for (let i = tk.length - 1; i >= 0; i--) { t += 0.024; push(e, i, true) }
+    t += 0.35; push((e + 1) % ENDS.length, 0, false); });
+  LOOP = t; t0 = performance.now();
+}
+const stateAt = x => { let lo = 0, hi = KF.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (KF[m][0] <= x) lo = m; else hi = m - 1 } return KF[lo] };
+const esc = c => c === '&' ? '&amp;' : c === '<' ? '&lt;' : c;
+const render = (tk, n) => { let h = '', inK = false; for (let i = 0; i < n; i++) { const x = tk[i];
+    if (x.br) { if (inK) { h += '</span>'; inK = false } h += '<br>'; continue }
+    if (x.k && !inK) { h += '<span class="k">'; inK = true } if (!x.k && inK) { h += '</span>'; inK = false } h += esc(x.c) }
+  if (inK) h += '</span>'; return h };
+
+const box = document.getElementById('endings');
+const line = document.createElement('div'); line.className = 'end'; line.setAttribute('aria-hidden', 'true'); box.appendChild(line);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const grain = document.getElementById('grain');
+function tick(now) {
+  const time = reduce ? 0 : ((now - t0) / 1000) % LOOP;
+  const [k0, e, n, typing] = reduce ? [0, 0, ENDS[0].length, false] : stateAt(time);
+  const on = typing || Math.floor((time - k0) / 0.5) % 2 === 0;
+  line.innerHTML = `<span class="p"><svg class="chev" viewBox="0 0 30 52" aria-hidden="true"><polyline points="6,6 24,26 6,46"/></svg></span>${render(ENDS[e], n)}<span class="cursor" style="opacity:${on ? 1 : 0}"></span>`;
+  const g = 10 + 3 * Math.sin(2 * Math.PI * time / 3.1), v = 2 * Math.sin(2 * Math.PI * time / 4.7), f = innerWidth < 820 ? .55 : .8;
+  const k = (6 + 5 * Math.sin(2 * Math.PI * time / 4.6)) * f, j = 2 * Math.sin(2 * Math.PI * time / 6.9) * f;
+  document.documentElement.style.setProperty('--split', `${-k}px ${j}px 0 rgba(255,106,61,.72), ${k}px ${-j}px 0 rgba(111,227,240,.66)`);
+  if (!reduce) { const gg = Math.floor(time * 8), r = q => { const x = Math.sin(q * 12.9898) * 43758.5453; return x - Math.floor(x) };
+    grain.style.transform = `translate(${(r(gg) - .5) * 8}%,${(r(gg + 99) - .5) * 8}%)`; requestAnimationFrame(tick); }
+}
+
+/* ---------- apply language ---------- */
+function setLang(l) {
+  LANG = l; const C = COPY[l];
+  document.documentElement.lang = l; document.title = C.title;
+  document.querySelectorAll('[data-t]').forEach(el => { const v = C[el.dataset.t]; if (v == null) return; el.hasAttribute('data-html') ? el.innerHTML = v : el.textContent = v; });
+  box.setAttribute('aria-label', C.aria);
+  document.getElementById('f-lang').value = l;
+  document.getElementById('privacy-link').href = PRIVACY_URL[l];
+  document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === l)));
+  try { localStorage.setItem('aw-lang', l); } catch (e) {}
+  document.getElementById('note').textContent = '';
+  buildTimeline();
+  if (reduce) tick(0);
+}
+document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+setLang(LANG);
+if (!reduce) requestAnimationFrame(tick);
+
+/* ---------- sign-up ---------- */
+const form = document.getElementById('signup'), note = document.getElementById('note'), btn = form.querySelector('.submit');
+form.addEventListener('submit', async e => {
+  e.preventDefault(); note.textContent = '';
+  const C = COPY[LANG], fd = new FormData(form);
+  if (fd.get('company')) return;                                   // bot
+  const email = (fd.get('email') || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { note.textContent = C.errEmail; return; }
+  if (!fd.get('email_optin')) { note.textContent = C.errOptin; return; }
+  if ((fd.get('phone') || '').trim() && !fd.get('wa_optin') && !fd.get('sms_optin')) { note.textContent = C.errConsent; return; }
+  const local = /^(localhost|127\.0\.0\.1|)$/.test(location.hostname);   // preview: just show success
+  btn.disabled = true;
+  try {
+    if (!local) {
+      const url = FORM_ENDPOINT || '/';
+      const body = SEND_AS_JSON ? JSON.stringify(Object.fromEntries(fd)) : new URLSearchParams(fd).toString();
+      const headers = SEND_AS_JSON ? { 'Content-Type': 'application/json', 'Accept': 'application/json' } : { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' };
+      const r = await fetch(url, { method: 'POST', headers, body });
+      if (!r.ok) throw new Error(r.status);
+    }
+    document.getElementById('hero').classList.add('sent');
+  } catch (err) { note.textContent = C.errSend; btn.disabled = false; }
+});
+</script>
+</body>
+</html>
