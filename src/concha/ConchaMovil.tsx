@@ -94,7 +94,7 @@ export function ConchaMovil() {
   // ── Pantallas ──────────────────────────────────────────────────────────
   let pantalla
   if (paso === 'corte') {
-    pantalla = <div className="dm-scroll dm-vista-corte"><CorteCaja hoy={hoy} cajero={pos.sesionCaja?.userId ?? null} onVolver={() => setPaso('menu')} /></div>
+    pantalla = <div className="dm-scroll dm-vista-corte"><CorteCaja hoy={hoy} cajero={pos.sesionCaja?.userId ?? null} usuario={pos.sesionCaja?.usuario ?? null} onVolver={() => setPaso('menu')} /></div>
   } else if (paso === 'orden') {
     pantalla = (
       <>

@@ -1,12 +1,14 @@
-// Doña Concha · POS — corte de caja (propuesta, mismo estilo que Venta).
-// Venta del día, caja (fondo, efectivo, propinas por liquidar, gastos y
-// efectivo a entregar), desgloses y exportar a CSV o PDF. Funciona sin internet:
-// el corte se guarda en la tablet y se sube cuando hay red.
-import { useState } from 'react'
+// Doña Concha · POS — corte de caja. UNA sola caja y UN solo corte al día.
+// Todas venden desde su celular; el corte junta lo que vendieron todas (lo lee
+// del servidor y le suma lo de este celular que falta subir). Solo quien está en
+// config.cierranCaja (Susana; Neto de respaldo) puede cerrar, y necesita internet.
+// Las demás ven lo mismo, pueden anotar gastos, pero no cierran.
+import { useCallback, useEffect, useState } from 'react'
 import type { Corte, FilaDesglose } from './types'
 import { calcularCorte, corteCSV, fechaLarga, horaCorta, pesos, propinasSemana } from './logic'
 import { agregarGasto, cerrarCorte, ErrorCobro, quitarGasto, usePOS } from './store'
 import { subirPendientes } from './sync'
+import { cajaDelServidor, juntar, puedeCerrarCaja, type CajaDelDia } from './caja'
 
 const aCent = (s: string) => Math.round((parseFloat(s.replace(/[^\d.]/g, '')) || 0) * 100)
 
@@ -31,9 +33,32 @@ function Tabla({ titulo, cols, filas, extra }: { titulo: string; cols: [string, 
   )
 }
 
-export function CorteCaja({ hoy, cajero, onVolver }: { hoy: string; cajero: string | null; onVolver: () => void }) {
+export function CorteCaja({ hoy, cajero, usuario, onVolver }: { hoy: string; cajero: string | null; usuario: string | null; onVolver: () => void }) {
   const pos = usePOS()
-  const cerrado = pos.cortes.find(c => c.fecha === hoy) ?? null
+  const [serv, setServ] = useState<CajaDelDia | null>(null)
+  const [estadoServ, setEstadoServ] = useState<'cargando' | 'ok' | 'sin-red' | 'error'>('cargando')
+  const [actualizado, setActualizado] = useState<Date | null>(null)
+
+  // Lo de todas: primero sube lo de este celular, luego lee el día del servidor
+  const cargar = useCallback(async () => {
+    if (!navigator.onLine) { setEstadoServ('sin-red'); return }
+    try {
+      await subirPendientes().catch(() => null)
+      setServ(await cajaDelServidor(hoy)); setEstadoServ('ok'); setActualizado(new Date())
+    } catch { setEstadoServ('error') }
+  }, [hoy])
+  useEffect(() => {
+    const t0 = setTimeout(cargar, 0)
+    const t = setInterval(cargar, 30000)
+    window.addEventListener('online', cargar)
+    return () => { clearTimeout(t0); clearInterval(t); window.removeEventListener('online', cargar) }
+  }, [cargar])
+
+  const cerrado = pos.cortes.find(c => c.fecha === hoy) ?? serv?.corte ?? null
+  const puede = puedeCerrarCaja(usuario, pos.catalogo.config.cierranCaja)
+  const quienesCierran = (pos.catalogo.config.cierranCaja ?? []).map(u => u.charAt(0).toUpperCase() + u.slice(1))
+  const ordenesDia = serv ? juntar(serv.ordenes, pos.ordenes.filter(o => o.fecha === hoy)) : pos.ordenes
+  const gastosDia = serv ? juntar(serv.gastos, pos.gastos.filter(g => g.fecha === hoy)) : pos.gastos
   const [fondo, setFondo] = useState(String(pos.catalogo.config.fondoCajaSugerido / 100))
   const [contado, setContado] = useState('')
   const [concepto, setConcepto] = useState('')
@@ -43,12 +68,12 @@ export function CorteCaja({ hoy, cajero, onVolver }: { hoy: string; cajero: stri
   const [confirmar, setConfirmar] = useState(false)
 
   const vivo = calcularCorte({
-    fecha: hoy, ordenes: pos.ordenes, gastos: pos.gastos, fondo: aCent(fondo),
+    fecha: hoy, ordenes: ordenesDia, gastos: gastosDia, fondo: aCent(fondo),
     efectivoContado: contado.trim() ? aCent(contado) : null,
     colaboraciones: pos.catalogo.colaboraciones, meta: pos.catalogo.config.metaDiaria,
   })
   const c = cerrado ?? vivo
-  const gastosHoy = pos.gastos.filter(g => g.fecha === hoy)
+  const gastosHoy = gastosDia.filter(g => g.fecha === hoy)
   const semana = propinasSemana(pos.ordenes, hoy)
   const avance = c.meta ? Math.min(100, Math.round((c.comidas / c.meta) * 100)) : 0
 
@@ -62,7 +87,11 @@ export function CorteCaja({ hoy, cajero, onVolver }: { hoy: string; cajero: stri
   }
 
   function cerrar() {
-    const corte: Corte = { ...vivo, id: crypto.randomUUID(), notas: notas.trim() || null, cerradoPor: cajero, cerradoEn: new Date().toISOString(), sincronizado: false }
+    if (!puede) { setError(`El corte lo hace ${quienesCierran.join(' o ')}`); return }
+    if (estadoServ !== 'ok' || !navigator.onLine) { setError('Para cerrar la caja se necesita internet: así entran las ventas de todas'); return }
+    if (serv?.corte) { setError('La caja de hoy ya la cerró alguien más'); return }
+    if (!contado.trim()) { setError('Primero cuenta el efectivo del cajón y escríbelo en «Efectivo contado»'); return }
+    const corte: Corte = { ...vivo, id: crypto.randomUUID(), notas: notas.trim() || null, cerradoPor: cajero, cerradoPorUsuario: usuario, cerradoEn: new Date().toISOString(), sincronizado: false }
     try { cerrarCorte(corte); setConfirmar(false); subirPendientes().catch(() => {}) }
     catch (e) { setError(e instanceof ErrorCobro ? e.message : 'No se pudo cerrar la caja') }
   }
@@ -87,6 +116,13 @@ export function CorteCaja({ hoy, cajero, onVolver }: { hoy: string; cajero: stri
           <button type="button" className="dc-chip" onClick={exportarCSV}>Exportar CSV</button>
           <button type="button" className="dc-chip" onClick={() => window.print()}>PDF</button>
         </div>
+      </div>
+
+      <div className={'dc-aviso-caja' + (estadoServ === 'ok' ? '' : ' is-alerta')}>
+        {estadoServ === 'ok' && <>Ventas de <b>todas</b> · actualizado {horaCorta(actualizado!)}{Object.keys(serv?.ultimaSubida ?? {}).length > 0 && <> · Última venta subida: {Object.entries(serv!.ultimaSubida).map(([u, t]) => `${u.charAt(0).toUpperCase() + u.slice(1)} ${horaCorta(new Date(t))}`).join(', ')}</>}. Si alguien vendió sin internet, que abra la app con internet para que se sumen sus ventas.</>}
+        {estadoServ === 'cargando' && <>Juntando las ventas de todas…</>}
+        {estadoServ === 'sin-red' && <><b>Sin internet:</b> solo ves lo vendido en este celular. Para el corte del día se necesita internet.</>}
+        {estadoServ === 'error' && <><b>No se pudo leer el servidor:</b> solo ves lo vendido en este celular. <button type="button" className="dc-link" onClick={cargar}>Reintentar</button></>}
       </div>
 
       <div className="dc-corte-grid">
@@ -156,19 +192,22 @@ export function CorteCaja({ hoy, cajero, onVolver }: { hoy: string; cajero: stri
             )}
           </div>
 
-          {!cerrado ? (
+          {!cerrado && !puede ? (
+            <div className="dc-panel"><p className="dc-label">EL CORTE LO HACE {quienesCierran.join(' O ').toUpperCase()}</p><p className="dc-vacia">Al final del día cuenta el efectivo y cierra la caja. Tú solo vende y, si hubo, anota los gastos.</p></div>
+          ) : !cerrado ? (
             <div className="dc-no-print" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <input className="dc-input dc-input-chico" style={{ textAlign: 'left', width: '100%' }} placeholder="Notas del corte (opcional)" value={notas} onChange={e => setNotas(e.target.value)} />
               {error && <p className="dc-cobro-error">{error}</p>}
-              <button type="button" className="dc-cobrar" onClick={() => setConfirmar(true)}>CERRAR CAJA</button>
+              <button type="button" className="dc-cobrar" onClick={() => (contado.trim() ? setConfirmar(true) : setError('Primero cuenta el efectivo del cajón y escríbelo en «Efectivo contado»'))}>CERRAR CAJA</button>
             </div>
           ) : (
-            <div className="dc-panel"><p className="dc-label">CAJA CERRADA{cerrado.sincronizado ? ' · SUBIDA A HOG APP' : ' · POR SUBIR'}</p>{cerrado.notas && <p className="dc-vacia">{cerrado.notas}</p>}</div>
+            <div className="dc-panel"><p className="dc-label">CAJA CERRADA{cerrado.cerradoPorUsuario ? ` POR ${cerrado.cerradoPorUsuario.toUpperCase()}` : ''}{cerrado.sincronizado ? ' · SUBIDA A HOG APP' : ' · POR SUBIR'}</p>{cerrado.notas && <p className="dc-vacia">{cerrado.notas}</p>}</div>
           )}
         </div>
 
         {/* Desgloses */}
         <div className="dc-col">
+          <Tabla titulo="POR PERSONA" cols={['Quién cobró', 'Órdenes', 'Venta', 'Efectivo']} filas={c.desglose.porCajero ?? []} extra />
           <Tabla titulo="VENDIDOS POR PLATILLO" cols={['Platillo', 'Cant.', 'Monto']} filas={c.desglose.porGuiso} />
           <Tabla titulo="DESCUENTOS Y CONVENIOS" cols={['Descuento', 'Órdenes', 'Descontado']} filas={c.desglose.porDescuento} />
           <Tabla titulo="SIN COBRO POR MOTIVO" cols={['Motivo', 'Comidas', 'Costo']} filas={c.desglose.sinCobro} />

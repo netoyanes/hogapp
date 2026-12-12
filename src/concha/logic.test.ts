@@ -165,7 +165,7 @@ describe('corte de caja', () => {
   const c = calcularCorte({ fecha: JUEVES, ordenes, gastos, fondo: 50000, efectivoContado: 69000, colaboraciones: [], meta: 40 })
 
   it('venta, formas de pago y propinas aparte', () => {
-    expect(c).toMatchObject({ ventaTotal: 24700, efectivo: 13000, tarjeta: 11700, propinasEfectivo: 1000, propinasTarjeta: 2000, ordenes: 2, comidas: 2, ticketPromedio: 12350 })
+    expect(c).toMatchObject({ ventaTotal: 24700, efectivo: 13000, tarjeta: 11700, propinasEfectivo: 1000, propinasTarjeta: 2000, ordenes: 2, comidas: 2, ticketPromedio: 12400 })   // $123.50 → $124
   })
   it('efectivo a entregar = fondo + efectivo + propinas en efectivo − gastos', () => {
     expect(c.efectivoAEntregar).toBe(50000 + 13000 + 1000 - 4000)

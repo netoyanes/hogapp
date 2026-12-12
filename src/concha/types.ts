@@ -29,6 +29,8 @@ export interface Config {
   cargoLlevar: number
   /** A domicilio: se suma una vez por orden. Centavos. */
   cargoDomicilio: number
+  /** Usuarios que pueden cerrar la caja del día (una sola caja, un solo corte) */
+  cierranCaja: string[]
 }
 
 export interface Turno {
@@ -227,6 +229,8 @@ export interface Desglose {
   porDescuento: FilaDesglose[]
   sinCobro: FilaDesglose[]
   colaboraciones: FilaDesglose[]
+  /** Por persona: órdenes, venta y (extra) efectivo que cobró */
+  porCajero?: FilaDesglose[]
 }
 
 export interface Corte {
@@ -253,6 +257,8 @@ export interface Corte {
   desglose: Desglose
   notas: string | null
   cerradoPor: string | null
+  /** Usuario de quien cerró (legible) */
+  cerradoPorUsuario?: string | null
   cerradoEn: string
   sincronizado: boolean
 }
