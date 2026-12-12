@@ -119,7 +119,7 @@ export function CorteCaja({ hoy, cajero, usuario, onVolver }: { hoy: string; caj
       </div>
 
       <div className={'dc-aviso-caja' + (estadoServ === 'ok' ? '' : ' is-alerta')}>
-        {estadoServ === 'ok' && <>Ventas de <b>todas</b> · actualizado {horaCorta(actualizado!)}{Object.keys(serv?.ultimaSubida ?? {}).length > 0 && <> · Última venta subida: {Object.entries(serv!.ultimaSubida).map(([u, t]) => `${u} ${horaCorta(new Date(t))}`).join(', ')}</>}. Si alguien vendió sin internet, que abra la app con internet para que se sumen sus ventas.</>}
+        {estadoServ === 'ok' && <>Ventas de <b>todas</b> · actualizado {horaCorta(actualizado!)}{Object.keys(serv?.ultimaSubida ?? {}).length > 0 && <> · Última venta subida: {Object.entries(serv!.ultimaSubida).map(([u, t]) => `${u.charAt(0).toUpperCase() + u.slice(1)} ${horaCorta(new Date(t))}`).join(', ')}</>}. Si alguien vendió sin internet, que abra la app con internet para que se sumen sus ventas.</>}
         {estadoServ === 'cargando' && <>Juntando las ventas de todas…</>}
         {estadoServ === 'sin-red' && <><b>Sin internet:</b> solo ves lo vendido en este celular. Para el corte del día se necesita internet.</>}
         {estadoServ === 'error' && <><b>No se pudo leer el servidor:</b> solo ves lo vendido en este celular. <button type="button" className="dc-link" onClick={cargar}>Reintentar</button></>}

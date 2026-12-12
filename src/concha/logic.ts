@@ -388,7 +388,7 @@ export function calcularCorte(d: DatosCorte): Omit<Corte, 'id' | 'notas' | 'cerr
     efectivoContado: d.efectivoContado,
     diferencia: d.efectivoContado == null ? null : d.efectivoContado - efectivoAEntregar,
     ordenes: venta.length, comidas,
-    ticketPromedio: venta.length ? Math.round(ventaTotal / venta.length) : 0,
+    ticketPromedio: venta.length ? Math.round(ventaTotal / venta.length / 100) * 100 : 0,   // a pesos cerrados
     meta: d.meta,
     desglose: { porGuiso, porDescuento, sinCobro, colaboraciones, porCajero },
   }
