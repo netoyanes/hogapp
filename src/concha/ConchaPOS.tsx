@@ -215,7 +215,7 @@ function ConchaTablet() {
         </div>
       </header>
 
-      {vista === 'corte' ? <CorteCaja hoy={hoy} cajero={pos.sesionCaja?.userId ?? null} onVolver={() => setVista('venta')} /> : (
+      {vista === 'corte' ? <CorteCaja hoy={hoy} cajero={pos.sesionCaja?.userId ?? null} usuario={pos.sesionCaja?.usuario ?? null} onVolver={() => setVista('venta')} /> : (
       <div className="dc-body">
         {/* Menú */}
         <main className="dc-menu">

@@ -19,6 +19,7 @@ export function catalogoDemo(hoy: string): Catalogo {
       servicios: { aqui: true, llevar: true, domicilio: true },
       cargoLlevar: 2000,      // $20 por comida, desechables
       cargoDomicilio: 7000,   // $70 por orden
+      cierranCaja: ['susana', 'neto'],
       preciosIncluyenIva: null,
     },
     turnos: [

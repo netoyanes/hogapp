@@ -50,6 +50,7 @@ function cargar(): EstadoPOS {
         const c = e.catalogo.config
         e.catalogo = { ...e.catalogo, config: { ...c, cargoLlevar: 2000, cargoDomicilio: 7000, servicios: { ...c.servicios, domicilio: true } } }
       }
+      if (!e.catalogo.config.cierranCaja) e.catalogo = { ...e.catalogo, config: { ...e.catalogo.config, cierranCaja: ['susana', 'neto'] } }
       return e
     }
   } catch { /* almacenamiento bloqueado o dañado: arranca limpio */ }
@@ -166,4 +167,10 @@ export function abrirCaja(sesion: SesionCaja, cajero: CajeroLocal | null) {
 
 export function salirCaja() {
   guardar({ ...estado, sesionCaja: null })
+}
+
+/** Alguien más ya cerró la caja de ese día (llegó del servidor): ya no se vende en este celular */
+export function registrarCorteRemoto(c: Corte) {
+  if (estado.cortes.some(x => x.fecha === c.fecha)) return
+  guardar({ ...estado, cortes: [...estado.cortes, { ...c, sincronizado: true }] })
 }

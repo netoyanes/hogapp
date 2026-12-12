@@ -371,6 +371,10 @@ export function calcularCorte(d: DatosCorte): Omit<Corte, 'id' | 'notas' | 'cerr
   const sinCobro = agrupar(sc.map(o => ({
     clave: o.descuento?.id ?? 'sin-motivo', nombre: o.descuento?.nombre ?? 'Sin motivo', cantidad: comidasEnOrden(o.renglones), monto: o.costoSinCobro,
   })))
+  const porCajero = agrupar(venta.map(o => ({
+    clave: o.cajeroUsuario ?? '—', nombre: o.cajeroUsuario ? o.cajeroUsuario[0].toUpperCase() + o.cajeroUsuario.slice(1) : 'Sin nombre', cantidad: 1, monto: o.total,
+    extra: o.pagos.filter(p => p.forma === 'efectivo').reduce((s, p) => s + p.monto, 0),
+  })))
   const colaboraciones = d.colaboraciones.flatMap(c => {
     const dia = repartoColaboracion(c, delDia).find(x => x.fecha === d.fecha)
     return dia ? [{ clave: c.id, nombre: c.chef, cantidad: dia.vendidos, monto: dia.ganancia, extra: dia.alChef }] : []
@@ -386,7 +390,7 @@ export function calcularCorte(d: DatosCorte): Omit<Corte, 'id' | 'notas' | 'cerr
     ordenes: venta.length, comidas,
     ticketPromedio: venta.length ? Math.round(ventaTotal / venta.length) : 0,
     meta: d.meta,
-    desglose: { porGuiso, porDescuento, sinCobro, colaboraciones },
+    desglose: { porGuiso, porDescuento, sinCobro, colaboraciones, porCajero },
   }
 }
 
@@ -423,5 +427,6 @@ export function corteCSV(c: Pick<Corte, 'fecha' | 'fondo' | 'ventaTotal' | 'efec
   seccion('Descuentos', ['Descuento', 'Órdenes', 'Descontado'], c.desglose.porDescuento)
   seccion('Sin cobro por motivo', ['Motivo', 'Comidas', 'Costo'], c.desglose.sinCobro)
   seccion('Colaboraciones', ['Chef', 'Vendidos', 'Ganancia', 'Al chef'], c.desglose.colaboraciones, true)
+  seccion('Por persona', ['Quién cobró', 'Órdenes', 'Venta', 'Efectivo'], c.desglose.porCajero ?? [], true)
   return '﻿' + filas.map(f => f.map(x => q(String(x))).join(',')).join('\n')
 }

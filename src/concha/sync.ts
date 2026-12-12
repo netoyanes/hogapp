@@ -6,9 +6,20 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
-import { getPOS, marcarCajaSincronizada, marcarSincronizadas } from './store'
+import { getPOS, marcarCajaSincronizada, marcarSincronizadas, registrarCorteRemoto } from './store'
+import { aCorte } from './caja'
+import { fechaLocal } from './logic'
 
 let subiendo = false
+
+/** ¿Alguien ya cerró la caja de hoy en otro celular? Entonces aquí también queda cerrada. */
+export async function revisarCorteDeHoy() {
+  if (!navigator.onLine) return
+  const hoy = fechaLocal()
+  if (getPOS().cortes.some(c => c.fecha === hoy)) return
+  const { data } = await supabase.from('concha_cortes').select('*').eq('fecha', hoy).maybeSingle()
+  if (data) registrarCorteRemoto(aCorte(data))
+}
 
 export async function subirPendientes(): Promise<{ subidas: number; error: string | null }> {
   if (subiendo || !navigator.onLine) return { subidas: 0, error: null }
@@ -43,6 +54,7 @@ export async function subirPendientes(): Promise<{ subidas: number; error: strin
         desglose: {
           ...c.desglose, propinasEfectivo: c.propinasEfectivo, propinasTarjeta: c.propinasTarjeta,
           ordenes: c.ordenes, comidas: c.comidas, ticketPromedio: c.ticketPromedio, meta: c.meta,
+          cerradoPorUsuario: c.cerradoPorUsuario ?? null,
         },
       })))
       if (e) error = e.message; else marcarCajaSincronizada([], cortes.map(c => c.id))
@@ -70,7 +82,10 @@ export function useSincronizacion(sesion: Session | null | undefined) {
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     if (!sesion) return
-    const correr = () => { subirPendientes().then(r => setError(r.error)).catch(e => setError(String(e))) }
+    const correr = () => {
+      subirPendientes().then(r => setError(r.error)).catch(e => setError(String(e)))
+      revisarCorteDeHoy().catch(() => {})
+    }
     correr()
     const id = setInterval(correr, 30000)
     window.addEventListener('online', correr)
